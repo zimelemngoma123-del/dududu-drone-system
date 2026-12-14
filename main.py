@@ -14,8 +14,9 @@ DB_NAME = "dududu_clinic.db"
 OPERATOR_PASSCODE = "2026"
 AUTO_RETURN_DELAY_SECONDS = 10
 
-os.makedirs("static", exist_ok=True)
-app.mount("/app", StaticFiles(directory="static"), name="static")
+STATIC_DIR = "static" if os.path.isdir("static") else "."
+app.mount("/app", StaticFiles(directory=STATIC_DIR), name="static")
+
 
 def now_str():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
