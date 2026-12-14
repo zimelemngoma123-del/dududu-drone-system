@@ -8,7 +8,11 @@ import random
 import time
 from datetime import datetime
 import os
-from twilio.rest import Client
+
+try:
+    from twilio.rest import Client  # type: ignore[import-not-found]
+except ImportError:
+    Client = None
 
 app = FastAPI(title="Dududu Clinic Drone Delivery API")
 DB_NAME = "dududu_clinic.db"
@@ -18,11 +22,11 @@ AUTO_RETURN_DELAY_SECONDS = 10
 # --- TWILIO CONFIGURATION (Set in Render Environment Variables) ---
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-TWILIO_PHONE_NUMBER = os.environ.get("TWILIO_PHONE_NUMBER", "")  # e.g., +15017122661
+TWILIO_PHONE_NUMBER = os.environ.get("TWILIO_PHONE_NUMBER", "")
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "https://onrender.com")
 
 twilio_client = None
-if TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN:
+if Client and TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN:
     twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
 
 STATIC_DIR = "static" if os.path.isdir("static") else "."
