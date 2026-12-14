@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Form, Request
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel
@@ -8,25 +8,22 @@ import random
 import time
 from datetime import datetime
 import os
-import africastalking
+from twilio.rest import Client
 
 app = FastAPI(title="Dududu Clinic Drone Delivery API")
 DB_NAME = "dududu_clinic.db"
 OPERATOR_PASSCODE = "2026"
 AUTO_RETURN_DELAY_SECONDS = 10
 
-# --- AFRICA'S TALKING CONFIGURATION (Set in Render Environment Variables) ---
-AT_USERNAME = os.environ.get("AT_USERNAME", "sandbox")
-AT_API_KEY = os.environ.get("AT_API_KEY", "")
-AT_VOICE_NUMBER = os.environ.get("AT_VOICE_NUMBER", "")  # e.g., +2711... or +254... from AT dashboard
-AT_SENDER_ID = os.environ.get("AT_SENDER_ID", "")        # Optional approved Shortcode / Alphanumeric ID
+# --- TWILIO CONFIGURATION (Set in Render Environment Variables) ---
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+TWILIO_PHONE_NUMBER = os.environ.get("TWILIO_PHONE_NUMBER", "")  # e.g., +15017122661
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "https://onrender.com")
 
-sms_client = None
-voice_client = None
-if AT_API_KEY:
-    africastalking.initialize(AT_USERNAME, AT_API_KEY)
-    sms_client = africastalking.SMS
-    voice_client = africastalking.Voice
+twilio_client = None
+if TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN:
+    twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
 
 STATIC_DIR = "static" if os.path.isdir("static") else "."
 app.mount("/app", StaticFiles(directory=STATIC_DIR), name="static")
@@ -48,7 +45,7 @@ def normalize_sa_phone(phone: str) -> list[str]:
     return [clean]
 
 def to_e164_sa(phone: str) -> str:
-    """Converts 0721234567 -> +27721234567 for Africa's Talking API."""
+    """Converts 0721234567 -> +27721234567 for Twilio API."""
     clean = "".join(ch for ch in phone if ch.isdigit() or ch == "+")
     if clean.startswith("0") and len(clean) == 10:
         return "+27" + clean[1:]
@@ -156,27 +153,32 @@ class VoiceKeypress(BaseModel):
 def send_sms_alert(phone: str, message: str):
     e164_phone = to_e164_sa(phone)
     print(f"\n[SMS SENT TO {e164_phone}]: {message}\n")
-    if sms_client:
+    if twilio_client and TWILIO_PHONE_NUMBER:
         try:
-            kwargs = {"message": message, "recipients": [e164_phone]}
-            if AT_SENDER_ID:
-                kwargs["sender_id"] = AT_SENDER_ID
-            resp = sms_client.send(**kwargs)
-            print(f"[AFRICA'S TALKING SMS RESPONSE]: {resp}")
+            msg = twilio_client.messages.create(
+                body=message,
+                from_=TWILIO_PHONE_NUMBER,
+                to=e164_phone,
+            )
+            print(f"[TWILIO SMS SID]: {msg.sid}")
         except Exception as e:
-            print(f"[AFRICA'S TALKING SMS ERROR]: {e}")
+            print(f"[TWILIO SMS ERROR]: {e}")
     return {"recipient": e164_phone, "sms_body": message}
 
 def trigger_outbound_voice_call(phone: str, voice_script: str):
-    """Places an automated isiZulu/English voice call via Africa's Talking (R0 airtime needed to receive)."""
+    """Places an automated isiZulu/English voice call via Twilio (R0 airtime needed to receive)."""
     e164_phone = to_e164_sa(phone)
     print(f"\n[OUTBOUND VOICE CALL TO {e164_phone}]: 🔊 '{voice_script}'\n")
-    if voice_client and AT_VOICE_NUMBER:
+    if twilio_client and TWILIO_PHONE_NUMBER:
         try:
-            resp = voice_client.call(callFrom=AT_VOICE_NUMBER, callTo=[e164_phone])
-            print(f"[AFRICA'S TALKING VOICE RESPONSE]: {resp}")
+            call = twilio_client.calls.create(
+                url=f"{PUBLIC_BASE_URL}/twilio/voice/webhook",
+                to=e164_phone,
+                from_=TWILIO_PHONE_NUMBER,
+            )
+            print(f"[TWILIO CALL SID]: {call.sid}")
         except Exception as e:
-            print(f"[AFRICA'S TALKING VOICE ERROR]: {e}")
+            print(f"[TWILIO VOICE ERROR]: {e}")
     return {"calling": e164_phone, "voice_script": voice_script}
 
 def auto_return_to_base_task(delivery_id: int):
@@ -445,50 +447,63 @@ def schedule_delivery(order: DeliverySchedule):
 def receive_sms_reply(sms: SmsReplyWebhook, background_tasks: BackgroundTasks):
     return process_patient_sms_logic(sms.phone_number, sms.message_text, background_tasks)
 
-# --- AFRICA'S TALKING INCOMING SMS CALLBACK (Form-Encoded: from, text) ---
-@app.post("/at/sms/callback")
-def africastalking_sms_callback(
+# --- TWILIO INCOMING SMS WEBHOOK (TwiML Response) ---
+@app.post("/twilio/sms/webhook")
+def twilio_sms_webhook(
     background_tasks: BackgroundTasks,
-    sender: str = Form(..., alias="from"),
-    text: str = Form(...)
+    From: str = Form(...),
+    Body: str = Form(...)
 ):
-    return process_patient_sms_logic(sender, text, background_tasks)
+    try:
+        res = process_patient_sms_logic(From, Body, background_tasks)
+        reply_msg = (
+            "Dududu Clinic: Siyabonga! Home confirmed. Drone preparing for launch."
+            if res["status"] == "CONFIRMED_HOME"
+            else "Dududu Clinic: PIN verified! Cooler box unlocked. Please collect your medication."
+        )
+    except HTTPException as e:
+        reply_msg = f"Dududu Clinic: {e.detail}"
 
-# --- AFRICA'S TALKING VOICE XML WEBHOOK (Handles Automated Call + Keypad '1') ---
-@app.post("/at/voice/callback")
-def africastalking_voice_callback(
-    background_tasks: BackgroundTasks,
-    callerNumber: str = Form(""),
-    destinationNumber: str = Form(""),
-    dtmfDigits: Optional[str] = Form(None),
-    direction: str = Form("Outbound")
-):
-    patient_phone = destinationNumber if direction == "Outbound" else callerNumber
-
-    if dtmfDigits:
-        result = process_voice_digit_logic(patient_phone, dtmfDigits.strip(), background_tasks)
-        if result and result["status"] == "CONFIRMED_HOME":
-            xml = """<?xml version="1.0" encoding="UTF-8"?>
-            <Response>
-                <Say voice="woman">Siyabonga! Thank you. We have confirmed you are at home. The Dududu Clinic drone is preparing for takeoff. Goodbye.</Say>
-            </Response>"""
-            return Response(content=xml, media_type="application/xml")
-        if result and result["status"] == "DELIVERED_UNLOCKED":
-            xml = """<?xml version="1.0" encoding="UTF-8"?>
-            <Response>
-                <Say voice="woman">Siyabonga! Your cooler box is now unlocked. Please collect your medication safely. Goodbye.</Say>
-            </Response>"""
-            return Response(content=xml, media_type="application/xml")
-
-    # Initial prompt played when the patient answers the free incoming phone call
-    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
     <Response>
-        <GetDigits timeout="15" numDigits="1">
-            <Say voice="woman">Sawubona, ucingo oluvela eDududu Clinic. Imithi yakho ilungile. Cindezela u-1 uma usekhaya, noma ukuvula ibhokisi. Hello from Dududu Clinic. Press 1 on your phone keypad now to confirm.</Say>
-        </GetDigits>
-        <Say voice="woman">We did not receive a key press. Goodbye.</Say>
+        <Message>{reply_msg}</Message>
     </Response>"""
-    return Response(content=xml, media_type="application/xml")
+    return Response(content=twiml, media_type="application/xml")
+
+# --- TWILIO VOICE WEBHOOK (Handles Automated Call + Keypad '1') ---
+@app.post("/twilio/voice/webhook")
+def twilio_voice_webhook(
+    background_tasks: BackgroundTasks,
+    To: str = Form(""),
+    From: str = Form(""),
+    Digits: Optional[str] = Form(None),
+    Direction: str = Form("outbound-api")
+):
+    patient_phone = To if "outbound" in Direction else From
+
+    if Digits:
+        result = process_voice_digit_logic(patient_phone, Digits.strip(), background_tasks)
+        if result and result["status"] == "CONFIRMED_HOME":
+            twiml = """<?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <Say voice="alice">Siyabonga! Thank you. We have confirmed you are at home. The Dududu Clinic drone is preparing for takeoff. Goodbye.</Say>
+            </Response>"""
+            return Response(content=twiml, media_type="application/xml")
+        if result and result["status"] == "DELIVERED_UNLOCKED":
+            twiml = """<?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <Say voice="alice">Siyabonga! Your cooler box is now unlocked. Please collect your medication safely. Goodbye.</Say>
+            </Response>"""
+            return Response(content=twiml, media_type="application/xml")
+
+    twiml = """<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+        <Gather numDigits="1" timeout="15">
+            <Say voice="alice">Sawubona, this is an automated call from Dududu Clinic. Your medication is ready. Press 1 on your phone keypad now to confirm you are at home, or to unlock your cooler box.</Say>
+        </Gather>
+        <Say voice="alice">We did not receive a key press. Goodbye.</Say>
+    </Response>"""
+    return Response(content=twiml, media_type="application/xml")
 
 @app.post("/voice/dtmf")
 def handle_voice_keypress(data: VoiceKeypress, background_tasks: BackgroundTasks):
