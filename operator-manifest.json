@@ -1,0 +1,25 @@
+{
+  "name": "Dududu Flight Control Ops",
+  "short_name": "Dududu Ops",
+  "description": "Drone Flight Control & Cold-Chain Dispatch Console",
+  "start_url": "/app/operator.html",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/app/operator-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/operator-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
