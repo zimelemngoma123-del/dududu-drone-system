@@ -1,0 +1,19 @@
+{
+  "name": "Dududu Clinic Drone Delivery",
+  "short_name": "Dududu Meds",
+  "description": "Home Medication Drone Delivery & Cooler Box Unlock",
+  "start_url": "/app/patient.html",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/app/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

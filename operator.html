@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dududu Clinic | Drone Flight Control</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.2);
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #06302b 0%, var(--bg) 48%); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Login Screen */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 24px; padding: 36px 30px; width: 100%; max-width: 410px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); text-align: center; }
+    .logo-badge { width: 64px; height: 64px; margin: 0 auto 18px; background: linear-gradient(135deg, rgba(16,185,129,0.28), rgba(56,189,248,0.18)); border: 1px solid rgba(16,185,129,0.4); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+    .login-card h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+    .form-group { text-align: left; margin-top: 16px; }
+    label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    input, select { width: 100%; background: #020617; border: 1px solid #334155; color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 15px; outline: none; transition: 0.15s; }
+    input:focus, select:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px var(--emerald-glow); }
+    .btn { width: 100%; border: none; border-radius: 13px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 14px; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-emerald { background: linear-gradient(135deg, #10b981, #059669); color: #022c22; box-shadow: 0 6px 18px rgba(16,185,129,0.25); }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-sky { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #082f49; }
+    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #451a03; }
+    .btn-assist { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: var(--sky); padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; }
+    .btn-assist:hover { background: rgba(56, 189, 248, 0.24); }
+    .btn-outline { background: var(--surface-2); color: var(--text); border: 1px solid #334155; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-outline:hover { border-color: var(--emerald); color: var(--emerald); }
+    .error-msg { color: var(--rose); font-size: 13px; margin-top: 12px; font-weight: 600; }
+
+    /* Top Header */
+    header { background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 20px; position: sticky; top: 0; z-index: 20; }
+    .header-inner { max-width: 840px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--emerald-glow); border: 1px solid rgba(16,185,129,0.4); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .brand-title { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; background: var(--emerald-glow); color: var(--emerald); border: 1px solid rgba(16,185,129,0.35); padding: 2px 9px; border-radius: 999px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+
+    /* Stats Strip */
+    .stats-bar { max-width: 840px; margin: 18px auto 0; padding: 0 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 23px; font-weight: 800; margin-top: 4px; color: var(--text); }
+
+    /* Navigation Tabs */
+    .tabs-wrap { max-width: 840px; margin: 16px auto 0; padding: 0 16px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); padding: 5px; border-radius: 14px; }
+    .tab-btn { flex: 1; background: none; border: none; border-radius: 10px; color: var(--muted); padding: 10px 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s; }
+    .tab-btn.active { background: var(--surface-2); color: var(--emerald); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+    /* Main Content */
+    main { max-width: 840px; margin: 0 auto; padding: 18px 16px 60px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 12px 28px rgba(0,0,0,0.35); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .status-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--emerald); border: 1px solid rgba(16,185,129,0.28); letter-spacing: 0.04em; }
+    .hover-alert-box { margin-top: 14px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fcd34d; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; }
+    .temp-ok { font-family: monospace; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 9px; background: var(--emerald-glow); color: var(--emerald); border: 1px solid rgba(16,185,129,0.35); }
+    .temp-warn { font-family: monospace; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 9px; background: rgba(244,63,94,0.18); color: var(--rose); border: 1px solid rgba(244,63,94,0.35); }
+    .card-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+    .empty { text-align: center; color: var(--muted); padding: 48px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: 18px; }
+
+    /* Visual Corridor Map Box */
+    .corridor-map { margin-top: 14px; background: #060b19; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+
+    /* Sequence Stepper */
+    .seq-list { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #060b19; }
+    .seq-step { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .seq-step:last-child { border-bottom: none; }
+    .seq-left { display: flex; align-items: center; gap: 10px; }
+    .seq-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; background: var(--surface-2); color: var(--muted); }
+    .seq-done .seq-num { background: var(--emerald-glow); color: var(--emerald); }
+    .seq-done .seq-label { color: var(--text); font-weight: 600; }
+    .seq-active { background: rgba(16,185,129,0.08); }
+    .seq-active .seq-num { background: var(--emerald); color: #022c22; }
+    .seq-active .seq-label { color: var(--emerald); font-weight: 700; }
+    .seq-time { font-family: monospace; font-size: 11px; color: var(--muted); }
+
+    /* SQLite Viewer */
+    .db-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .db-btn { flex: 1; min-width: 130px; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; }
+    .db-btn.active { background: var(--emerald-glow); border-color: var(--emerald); color: var(--emerald); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: #060b19; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background: var(--surface-2); color: var(--emerald); padding: 11px 12px; font-weight: 700; white-space: nowrap; }
+    td { padding: 9px 12px; border-top: 1px solid var(--border); color: #cbd5e1; white-space: nowrap; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="logo-badge">🚁</div>
+      <h1>Dududu Flight Control</h1>
+      <p class="sub">G.J. Crookes ↔ Philani ↔ Dududu Clinic</p>
+      <div class="form-group">
+        <label>Operator Passcode</label>
+        <input id="passcode-input" type="password" placeholder="Enter PIN (2026)" onkeydown="if(event.key==='Enter') login()">
+      </div>
+      <button onclick="login()" class="btn btn-emerald">Unlock Flight Console</button>
+      <p id="login-error" class="error-msg hidden"></p>
+    </div>
+  </div>
+
+  <!-- MAIN OPERATOR DASHBOARD -->
+  <div id="dashboard" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon">🚁</div>
+          <div>
+            <div class="brand-title">
+              <span>Dududu Clinic Ops</span>
+              <span class="live-pill"><span class="dot"></span> Live</span>
+            </div>
+            <p class="sub" style="margin-top:1px;">G.J. Crookes ↔ Philani ↔ Dududu Corridor</p>
+          </div>
+        </div>
+        <button onclick="refreshAll()" class="btn-outline">↻ Sync</button>
+      </div>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">Active Flights</div>
+        <div class="stat-val" id="stat-active" style="color:var(--emerald);">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-val" id="stat-completed">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Patients</div>
+        <div class="stat-val" id="stat-patients" style="color:var(--sky);">0</div>
+      </div>
+    </div>
+
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button onclick="switchTab('missions')" id="tab-missions" class="tab-btn active">1. Flight Sequence</button>
+        <button onclick="switchTab('dispatch')" id="tab-dispatch" class="tab-btn">2. New Dispatch</button>
+        <button onclick="switchTab('patients')" id="tab-patients" class="tab-btn">3. Register Patient</button>
+        <button onclick="switchTab('sqlite')" id="tab-sqlite" class="tab-btn">4. SQLite Viewer</button>
+      </div>
+    </div>
+
+    <main>
+      <!-- TAB 1: SEQUENCE FLIGHT WORKFLOW -->
+      <section id="view-missions">
+        <div id="deliveries-list"></div>
+      </section>
+
+      <!-- TAB 2: SCHEDULE DELIVERY -->
+      <section id="view-dispatch" class="hidden card">
+        <h2 style="font-size:18px; font-weight:800;">Schedule Cold-Chain Dispatch</h2>
+        <p class="sub">20L Medical Drone • Max Payload 5–6 kg • Target Cooler 2–8°C</p>
+
+        <div class="form-group">
+          <label>Select Patient</label>
+          <select id="dispatch-patient"></select>
+        </div>
+        <div class="form-group">
+          <label>Medication / Cold-Chain Notes</label>
+          <input id="dispatch-notes" type="text" placeholder="e.g., Insulin vials + Chronic pack (2-8°C)">
+        </div>
+        <div class="grid-2 form-group">
+          <div>
+            <label>Delivery Date</label>
+            <input id="dispatch-date" type="date">
+          </div>
+          <div>
+            <label>Time Window</label>
+            <input id="dispatch-window" type="text" placeholder="09:00 - 10:30">
+          </div>
+        </div>
+        <button onclick="scheduleDelivery()" class="btn btn-emerald">🚀 Schedule & Alert Patient</button>
+      </section>
+
+      <!-- TAB 3: REGISTER PATIENT -->
+      <section id="view-patients" class="hidden">
+        <div class="card">
+          <div class="flex-between">
+            <div>
+              <h2 style="font-size:18px; font-weight:800;">Register Patient & Login Credentials</h2>
+              <p class="sub">Create patient login (Phone/Email + Password/PIN) & Yard GPS</p>
+            </div>
+            <button onclick="captureDeviceGPS()" class="btn-outline">📍 Use Current GPS</button>
+          </div>
+
+          <div class="grid-2 form-group">
+            <div>
+              <label>Full Name</label>
+              <input id="pat-name" type="text" placeholder="e.g., Gogo Zanele Mkhize">
+            </div>
+            <div>
+              <label>Clinic File No.</label>
+              <input id="pat-file" type="text" placeholder="DUD-001">
+            </div>
+          </div>
+          <div class="grid-2 form-group">
+            <div>
+              <label>Cell Phone Number (Login, Call & SMS)</label>
+              <input id="pat-phone" type="text" placeholder="0721234567">
+            </div>
+            <div>
+              <label>Email Address (Optional Login)</label>
+              <input id="pat-email" type="email" placeholder="patient@email.com">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Patient Portal Login Password or PIN (Min 4 chars)</label>
+            <input id="pat-secret" type="password" placeholder="Set strong password or 4-6 digit login PIN">
+          </div>
+          <div class="grid-2 form-group">
+            <div>
+              <label>Yard GPS Latitude</label>
+              <input id="pat-lat" type="number" step="any" placeholder="-30.0881">
+            </div>
+            <div>
+              <label>Yard GPS Longitude</label>
+              <input id="pat-lon" type="number" step="any" placeholder="30.5925">
+            </div>
+          </div>
+          <button onclick="registerPatient()" class="btn btn-sky">Save Patient Profile & Credentials</button>
+        </div>
+        <div id="patients-list"></div>
+      </section>
+
+      <!-- TAB 4: BUILT-IN SQLITE VIEWER -->
+      <section id="view-sqlite" class="hidden card">
+        <div class="flex-between" style="margin-bottom:14px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">SQLite Database Viewer</h2>
+            <p class="sub">Live records from <code>dududu_clinic.db</code> (Passwords & PINs masked)</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="db-row-count" class="status-badge">0 rows</span>
+            <button onclick="exportCurrentTableCSV()" class="btn-outline">⬇ Export Excel CSV</button>
+          </div>
+        </div>
+
+        <div class="db-controls">
+          <button id="btn-tbl-deliveries" onclick="selectSqliteTable('deliveries')" class="db-btn active">Table: deliveries</button>
+          <button id="btn-tbl-patients" onclick="selectSqliteTable('patients')" class="db-btn">Table: patients</button>
+        </div>
+
+        <div class="table-wrap" id="sqlite-table-container"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API = "";
+    let pollTimer = null;
+    let activeSqliteTable = "deliveries";
+    let cachedPatients = [];
+    let cachedDeliveries = [];
+    let lastAlertState = {};
+
+    const SEQUENCE_STEPS = [
+      { key: "SCHEDULED", label: "1. Meds Scheduled, SMS & Call Sent", timeField: "created_at" },
+      { key: "CONFIRMED_HOME", label: "2. Patient Confirmed Home", timeField: "confirmed_home_at" },
+      { key: "IN_FLIGHT", label: "3. Drone Launched (En Route)", timeField: "launched_at" },
+      { key: "ABOVE_YARD_HOVERING", label: "4. Hovering Above Yard (Hold & Alert)", timeField: "above_yard_at" },
+      { key: "LANDED_AT_YARD", label: "5. Landed at Patient Yard", timeField: "arrived_yard_at" },
+      { key: "DELIVERED_UNLOCKED", label: "6. Patient Verified PIN & Unlocked", timeField: "unlocked_at" },
+      { key: "RETURNED_TO_BASE", label: "7. Auto-Returned to Clinic Base", timeField: "returned_base_at" }
+    ];
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch {}
+    }
+
+    function renderCorridorSVG(status, patientName) {
+      const posMap = {
+        "SCHEDULED": { x: 250, y: 42, label: "At Dududu Clinic" },
+        "CONFIRMED_HOME": { x: 250, y: 42, label: "Ready for Takeoff" },
+        "IN_FLIGHT": { x: 355, y: 34, label: "En Route to Yard" },
+        "ABOVE_YARD_HOVERING": { x: 460, y: 20, label: "HOVERING OVERHEAD" },
+        "LANDED_AT_YARD": { x: 460, y: 42, label: "Landed at Yard" },
+        "DELIVERED_UNLOCKED": { x: 355, y: 34, label: "Returning to Base" },
+        "RETURNED_TO_BASE": { x: 250, y: 42, label: "Docked at Clinic" }
+      };
+      const drone = posMap[status] || posMap["SCHEDULED"];
+      const pulseColor = status === "ABOVE_YARD_HOVERING" ? "#f59e0b" : "#10b981";
+      const firstName = patientName.split(" ")[0];
+
+      return `
+        <div class="corridor-map">
+          <svg viewBox="0 0 530 74" width="100%" height="74">
+            <line x1="45" y1="42" x2="250" y2="42" stroke="#334155" stroke-width="3" stroke-dasharray="5,5"/>
+            <line x1="250" y1="42" x2="460" y2="42" stroke="#10b981" stroke-width="3"/>
+            <circle cx="45" cy="42" r="6" fill="#38bdf8"/>
+            <text x="45" y="64" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle">G.J. Crookes</text>
+            <circle cx="148" cy="42" r="6" fill="#38bdf8"/>
+            <text x="148" y="64" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle">Philani</text>
+            <circle cx="250" cy="42" r="7" fill="#10b981"/>
+            <text x="250" y="64" fill="#e2e8f0" font-size="10" font-weight="800" text-anchor="middle">Dududu Base</text>
+            <circle cx="460" cy="42" r="7" fill="#f59e0b"/>
+            <text x="460" y="64" fill="#fcd34d" font-size="10" font-weight="800" text-anchor="middle">${firstName}'s Yard</text>
+            <circle cx="${drone.x}" cy="${drone.y}" r="11" fill="${pulseColor}" fill-opacity="0.28"/>
+            <circle cx="${drone.x}" cy="${drone.y}" r="6" fill="${pulseColor}"/>
+            <text x="${drone.x}" y="${drone.y - 10}" fill="${pulseColor}" font-size="10" font-weight="800" text-anchor="middle">🚁 ${drone.label}</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    async function login() {
+      const passcode = document.getElementById("passcode-input").value;
+      const res = await fetch(`${API}/operator/login`, {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({passcode})
+      });
+      if (res.ok) {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        await refreshAll();
+        startPolling();
+      } else {
+        const err = document.getElementById("login-error");
+        err.textContent = "Invalid Operator PIN";
+        err.classList.remove("hidden");
+      }
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (!document.hidden) refreshAll();
+      }, 3000);
+    }
+
+    function switchTab(tab) {
+      ["missions", "dispatch", "patients", "sqlite"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
+      });
+      if (tab === "sqlite") renderSqliteViewer();
+    }
+
+    function captureDeviceGPS() {
+      if (!navigator.geolocation) { alert("GPS is not supported on this browser."); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("pat-lat").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("pat-lon").value = pos.coords.longitude.toFixed(6);
+        },
+        () => alert("Could not read GPS. Make sure location permission is allowed.")
+      );
+    }
+
+    function selectSqliteTable(tableName) {
+      activeSqliteTable = tableName;
+      document.getElementById("btn-tbl-deliveries").classList.toggle("active", tableName === "deliveries");
+      document.getElementById("btn-tbl-patients").classList.toggle("active", tableName === "patients");
+      renderSqliteViewer();
+    }
+
+    function exportCurrentTableCSV() {
+      const rows = activeSqliteTable === "deliveries" ? cachedDeliveries : cachedPatients;
+      if (!rows.length) { alert("No data to export yet."); return; }
+      const cols = Object.keys(rows[0]);
+      const csvLines = [
+        "sep=;",
+        cols.join(";"),
+        ...rows.map(r => cols.map(c => {
+          const val = (c === "otp_pin" || c === "login_secret") ? "****" : (r[c] ?? "");
+          return `"${String(val).replace(/"/g, '""')}"`;
+        }).join(";"))
+      ];
+      const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dududu_${activeSqliteTable}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderSqliteViewer() {
+      const rows = activeSqliteTable === "deliveries" ? cachedDeliveries : cachedPatients;
+      document.getElementById("db-row-count").textContent = `${rows.length} rows`;
+      const container = document.getElementById("sqlite-table-container");
+
+      if (!rows.length) {
+        container.innerHTML = `<div class="empty">No records in table '${activeSqliteTable}' yet.</div>`;
+        return;
+      }
+
+      const columns = Object.keys(rows[0]);
+      const headerHtml = columns.map(col => `<th>${col}</th>`).join("");
+      const bodyHtml = rows.map(row => {
+        const cells = columns.map(col => {
+          const val = (col === "otp_pin" || col === "login_secret") ? "****" : (row[col] === null ? "NULL" : row[col]);
+          return `<td>${val}</td>`;
+        }).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+
+      container.innerHTML = `<table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+    }
+
+    async function refreshAll() {
+      try {
+        const [patRes, delRes] = await Promise.all([fetch(`${API}/patients`), fetch(`${API}/deliveries`)]);
+        cachedPatients = await patRes.json();
+        cachedDeliveries = await delRes.json();
+
+        cachedDeliveries.forEach(d => {
+          if (lastAlertState[d.id] && lastAlertState[d.id] !== d.status) {
+            playChime();
+          }
+          lastAlertState[d.id] = d.status;
+        });
+
+        const activeCount = cachedDeliveries.filter(d => d.status !== "RETURNED_TO_BASE").length;
+        const doneCount = cachedDeliveries.filter(d => d.status === "RETURNED_TO_BASE").length;
+        document.getElementById("stat-active").textContent = activeCount;
+        document.getElementById("stat-completed").textContent = doneCount;
+        document.getElementById("stat-patients").textContent = cachedPatients.length;
+
+        const patientSelect = document.getElementById("dispatch-patient");
+        if (document.activeElement !== patientSelect) {
+          const currentSelection = patientSelect.value;
+          patientSelect.innerHTML = cachedPatients.map(p =>
+            `<option value="${p.id}">${p.full_name} (${p.clinic_file_no})</option>`
+          ).join("");
+          if (currentSelection) patientSelect.value = currentSelection;
+        }
+
+        document.getElementById("patients-list").innerHTML = cachedPatients.map(p => `
+          <div class="card" style="padding:15px 18px;">
+            <div class="flex-between">
+              <div>
+                <p style="font-weight:700; font-size:15px;">${p.full_name} <span style="color:#94a3b8; font-weight:500; font-size:13px;">#${p.clinic_file_no}</span></p>
+                <p class="sub">📱 ${p.phone_number} ${p.email ? '• ✉️ ' + p.email : ''} • 🔒 Login: ****</p>
+                <p class="sub">📍 Yard GPS: ${p.yard_gps_lat}, ${p.yard_gps_lon}</p>
+              </div>
+              <span class="status-badge">Registered</span>
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("deliveries-list").innerHTML = cachedDeliveries.length ? cachedDeliveries.map(d => {
+          const currentIdx = SEQUENCE_STEPS.findIndex(s => s.key === d.status);
+
+          const stepperHtml = SEQUENCE_STEPS.map((step, idx) => {
+            const isDone = idx < currentIdx || (idx === currentIdx && d.status === "RETURNED_TO_BASE");
+            const isCurrent = idx === currentIdx && d.status !== "RETURNED_TO_BASE";
+            const stateClass = isDone ? "seq-done" : (isCurrent ? "seq-active" : "");
+            const icon = isDone ? "✓" : (idx + 1);
+            const timestamp = d[step.timeField] ? d[step.timeField].split(" ")[1] : "Pending";
+            return `
+              <div class="seq-step ${stateClass}">
+                <div class="seq-left">
+                  <span class="seq-num">${icon}</span>
+                  <span class="seq-label">${step.label}</span>
+                </div>
+                <span class="seq-time">${timestamp}</span>
+              </div>
+            `;
+          }).join("");
+
+          let hoverBanner = "";
+          let actionBtn = "";
+          if (d.status === "SCHEDULED") {
+            actionBtn = `
+              <div style="margin-top:14px; font-size:12px; color:#fbbf24; text-align:center; font-weight:600;">
+                ⏳ Waiting for patient confirmation (via App, Automated Call '1', or SMS '1')...
+              </div>
+              <button onclick="stepDelivery(${d.id}, 'confirm-home')" class="btn-assist">
+                👴 Elderly Phone Call Assist: Confirm Patient is Home
+              </button>
+            `;
+          } else if (d.status === "CONFIRMED_HOME") {
+            actionBtn = `<button onclick="stepDelivery(${d.id}, 'launch')" class="btn btn-emerald">Step 3: 🚀 Launch Drone</button>`;
+          } else if (d.status === "IN_FLIGHT") {
+            actionBtn = `<button onclick="stepDelivery(${d.id}, 'above-yard')" class="btn btn-amber">Step 4: 🛸 Arrive Above Yard (Hold & Alert Both)</button>`;
+          } else if (d.status === "ABOVE_YARD_HOVERING") {
+            hoverBanner = `<div class="hover-alert-box">🚨 HOLDING ABOVE YARD: Both Operator & Patient alerted via App, Call & SMS. Confirm landing zone is clear of children, pets, and obstacles before descent.</div>`;
+            actionBtn = `<button onclick="stepDelivery(${d.id}, 'arrived-at-yard')" class="btn btn-emerald">Step 5: ⬇️ Authorize Safe Landing</button>`;
+          } else if (d.status === "LANDED_AT_YARD") {
+            actionBtn = `<div style="margin-top:14px; font-size:12px; color:#38bdf8; text-align:center; font-weight:600;">🔒 Waiting for patient to enter private unlock PIN (App, Call '1', or SMS)...</div>`;
+          } else if (d.status === "DELIVERED_UNLOCKED") {
+            actionBtn = `<div style="margin-top:14px; font-size:12px; color:#10b981; text-align:center; font-weight:600;">🔄 Box unlocked — drone auto-returning to clinic base...</div>`;
+          }
+
+          const tempOk = d.cooler_temp >= 2 && d.cooler_temp <= 8;
+          return `
+            <div class="card">
+              <div class="flex-between">
+                <div>
+                  <span class="status-badge">MISSION #${d.id} • ${d.status}</span>
+                  <h3 style="font-size:18px; font-weight:800; margin-top:10px;">${d.full_name}</h3>
+                  <p class="sub">${d.medication_notes}</p>
+                </div>
+                <div style="text-align:right;">
+                  <span class="${tempOk ? 'temp-ok' : 'temp-warn'}">❄️ ${d.cooler_temp}°C</span>
+                  <p style="font-size:11px; color:#64748b; margin-top:6px;">🔒 Unlock PIN: ****</p>
+                </div>
+              </div>
+
+              ${renderCorridorSVG(d.status, d.full_name)}
+              ${hoverBanner}
+              <div class="seq-list">${stepperHtml}</div>
+
+              <div class="card-footer">
+                <span>📍 GPS: ${d.yard_gps_lat}, ${d.yard_gps_lon}</span>
+                <span>📅 ${d.scheduled_date} (${d.time_window})</span>
+              </div>
+              ${actionBtn}
+            </div>
+          `;
+        }).join("") : `<div class="empty">No deliveries scheduled yet. Click "2. New Dispatch" to start.</div>`;
+
+        if (!document.getElementById("view-sqlite").classList.contains("hidden")) {
+          renderSqliteViewer();
+        }
+      } catch (e) {
+        console.error("Polling error:", e);
+      }
+    }
+
+    async function registerPatient() {
+      const payload = {
+        full_name: document.getElementById("pat-name").value,
+        phone_number: document.getElementById("pat-phone").value,
+        email: document.getElementById("pat-email").value,
+        login_secret: document.getElementById("pat-secret").value,
+        clinic_file_no: document.getElementById("pat-file").value,
+        yard_gps_lat: parseFloat(document.getElementById("pat-lat").value),
+        yard_gps_lon: parseFloat(document.getElementById("pat-lon").value)
+      };
+      const res = await fetch(`${API}/patients/register`, {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        alert("Patient registered with login credentials!");
+        ["pat-name", "pat-phone", "pat-email", "pat-secret", "pat-file", "pat-lat", "pat-lon"].forEach(id => document.getElementById(id).value = "");
+        refreshAll();
+      } else {
+        const e = await res.json();
+        alert(e.detail);
+      }
+    }
+
+    async function scheduleDelivery() {
+      const payload = {
+        patient_id: parseInt(document.getElementById("dispatch-patient").value),
+        medication_notes: document.getElementById("dispatch-notes").value,
+        scheduled_date: document.getElementById("dispatch-date").value,
+        time_window: document.getElementById("dispatch-window").value
+      };
+      const res = await fetch(`${API}/deliveries/meds-arrived`, {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+      });
+      if (res.ok) { alert("Scheduled, SMS sent & Outbound Voice Call placed!"); switchTab("missions"); refreshAll(); }
+    }
+
+    async function stepDelivery(id, action) {
+      const res = await fetch(`${API}/deliveries/${id}/${action}`, { method: "POST" });
+      if (res.ok) refreshAll();
+      else { const e = await res.json(); alert(e.detail); }
+    }
+  </script>
+</body>
+</html>

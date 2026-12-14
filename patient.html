@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dududu Clinic | Patient Drone Delivery</title>
+  <link rel="manifest" href="/app/manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/app/icon.svg">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: #e8eef4; color: #0f172a; min-height: 100vh; padding-bottom: 48px; font-size: 16px; }
+    .hidden { display: none !important; }
+
+    header { background: linear-gradient(135deg, #0f766e, #115e59); color: #ffffff; padding: 18px 20px; box-shadow: 0 6px 20px rgba(15, 118, 110, 0.25); }
+    .header-inner { max-width: 500px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+    .dot-offline { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; }
+
+    main { max-width: 500px; margin: 18px auto 0; padding: 0 16px; }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 22px; padding: 22px; margin-bottom: 18px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); }
+
+    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f1f5f9; padding: 5px; border-radius: 14px; margin-bottom: 18px; }
+    .auth-tab { background: none; border: none; padding: 11px 6px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #64748b; cursor: pointer; }
+    .auth-tab.active { background: #ffffff; color: #0f766e; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    label { display: block; font-size: 13px; font-weight: 800; color: #334155; margin-top: 14px; margin-bottom: 6px; }
+    input { width: 100%; background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px; font-size: 17px; font-weight: 600; color: #0f172a; outline: none; }
+    input:focus { border-color: #0d9488; background: #ffffff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .pwd-wrap { position: relative; display: flex; align-items: center; }
+    .pwd-wrap input { padding-right: 84px; }
+    .pwd-toggle { position: absolute; right: 10px; background: #e2e8f0; border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 800; color: #0f172a; cursor: pointer; }
+
+    .btn { width: 100%; border: none; border-radius: 16px; padding: 17px; font-size: 17px; font-weight: 800; cursor: pointer; margin-top: 16px; color: #ffffff; transition: 0.15s; }
+    .btn-teal { background: linear-gradient(135deg, #0d9488, #0f766e); box-shadow: 0 6px 16px rgba(13,148,136,0.28); }
+    .btn-teal:hover { filter: brightness(1.06); }
+    .btn-gps { background: #f0fdfa; border: 2px solid #0d9488; color: #0f766e; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 12px; }
+    .btn-voice { background: #eff6ff; border: 2px solid #93c5fd; color: #1e40af; padding: 12px 14px; border-radius: 14px; font-size: 15px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 12px; }
+    .btn-small { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-reveal { background: #ffffff; border: 2px solid #0d9488; color: #0f766e; padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .sms-link-btn { display: block; text-align: center; text-decoration: none; background: #ffffff; border: 2px solid #0f766e; color: #0f766e; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 800; margin-top: 10px; }
+
+    .offline-banner { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; font-weight: 700; line-height: 1.4; }
+    .flight-visual { margin-top: 14px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 16px; padding: 10px 12px; }
+
+    .progress-track { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 14px 0 4px; }
+    .p-step { text-align: center; }
+    .p-bar { height: 7px; border-radius: 999px; background: #e2e8f0; margin-bottom: 5px; }
+    .p-step.done .p-bar { background: #10b981; }
+    .p-step.active .p-bar { background: #0d9488; }
+    .p-label { font-size: 10px; font-weight: 800; color: #94a3b8; }
+    .p-step.done .p-label, .p-step.active .p-label { color: #0f172a; }
+
+    .badge { display: inline-block; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-sky { background: #e0f2fe; color: #075985; }
+    .badge-indigo { background: #e0e7ff; color: #3730a3; }
+    .badge-orange { background: #ffedd5; color: #9a3412; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-gray { background: #e2e8f0; color: #334155; }
+
+    .box-amber { margin-top: 16px; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 16px; padding: 16px; color: #78350f; font-size: 16px; line-height: 1.45; }
+    .box-orange { margin-top: 16px; background: #fff7ed; border: 2px solid #fb923c; border-radius: 16px; padding: 16px; color: #7c2d12; font-size: 16px; line-height: 1.45; }
+    .box-rose { margin-top: 16px; background: #fff1f2; border: 2px solid #fda4af; border-radius: 16px; padding: 16px; color: #881337; font-size: 16px; line-height: 1.45; }
+    .box-green { margin-top: 16px; background: #ecfdf5; border: 2px solid #6ee7b7; border-radius: 16px; padding: 16px; color: #064e3b; font-size: 16px; line-height: 1.45; }
+    .box-gray { margin-top: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px; padding: 16px; color: #334155; font-size: 16px; line-height: 1.45; }
+
+    .secret-pin-bar { margin-top: 16px; background: #f0fdfa; border: 2px dashed #0d9488; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .pin-input { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 12px; background: #ffffff; border: 3px solid #10b981; margin-top: 8px; padding: 16px; }
+    .feedback-msg { margin-top: 12px; font-size: 15px; font-weight: 800; text-align: center; min-height: 20px; }
+    .error-msg { color: #be123c; font-size: 14px; font-weight: 700; margin-top: 12px; text-align: center; }
+    .success-msg { color: #047857; font-size: 14px; font-weight: 700; margin-top: 12px; text-align: center; }
+    .alt-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px; padding: 16px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1 style="font-size:20px; font-weight:800;">Dududu Clinic</h1>
+        <p style="font-size:12px; color:#ccfbf1; margin-top:2px;">Online & Offline Drone Delivery</p>
+      </div>
+      <span id="conn-pill" class="live-pill"><span id="conn-dot" class="dot"></span> <span id="conn-text">Live Sync</span></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- PWA INSTALL / DOWNLOAD BANNER -->
+    <div id="install-banner" class="card hidden" style="background:#f0fdfa; border:2px solid #0d9488; padding:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <p style="font-weight:800; font-size:15px; color:#0f766e;">📲 Install Dududu Clinic App</p>
+          <p style="font-size:13px; color:#334155; margin-top:2px;">Save to your phone home screen for offline & zero-data access.</p>
+        </div>
+        <button onclick="installPWA()" class="btn-small" style="background:#0f766e; color:#ffffff; border:none; padding:10px 14px; white-space:nowrap;">Download</button>
+      </div>
+    </div>
+
+    <div id="offline-banner" class="offline-banner hidden">
+      📡 <strong>Offline / No-Data Mode Active:</strong> Showing your saved delivery info. Any button you press is saved on your phone and will sync automatically when signal returns—or use the <strong>No-Data SMS</strong> option below.
+    </div>
+
+    <div id="auth-view" class="card">
+      <div class="auth-tabs">
+        <button id="atab-login" onclick="switchAuthTab('login')" class="auth-tab active">Sign In</button>
+        <button id="atab-register" onclick="switchAuthTab('register')" class="auth-tab">Register</button>
+        <button id="atab-recover" onclick="switchAuthTab('recover')" class="auth-tab">Forgot PIN?</button>
+      </div>
+
+      <!-- TAB A: SIGN IN -->
+      <div id="pane-login">
+        <h2 style="font-size:20px; font-weight:800;">Sawubona / Welcome</h2>
+        <p style="color:#475569; font-size:14px; margin-top:4px;">Sign in with your Cell Phone Number or Email and your Account Password/PIN.</p>
+
+        <label>Cell Phone Number or Email</label>
+        <input id="login-ident" type="text" placeholder="e.g., 0721234567 or email">
+
+        <label>Account Login Password or PIN</label>
+        <div class="pwd-wrap">
+          <input id="login-secret" type="password" placeholder="Enter your password or PIN" onkeydown="if(event.key==='Enter') patientLogin()">
+          <button type="button" onclick="toggleInputPwd('login-secret', this)" class="pwd-toggle">👁️ Show</button>
+        </div>
+
+        <button onclick="patientLogin()" class="btn btn-teal">🔓 Sign In / Ngena</button>
+        <p id="login-err" class="error-msg hidden"></p>
+
+        <div class="alt-box">
+          <p style="font-weight:800; font-size:14px; color:#0f766e;">📞 No Data or Basic Phone? (Zero-Data Mode)</p>
+          <p style="font-size:13px; color:#475569; margin-top:4px; line-height:1.45;">
+            You do <strong>not</strong> need mobile data or a login:
+          </p>
+          <ul style="margin:6px 0 10px 18px; font-size:13px; color:#334155; line-height:1.5;">
+            <li><strong>Free Incoming Call:</strong> Dududu Clinic calls your phone automatically—just answer and press <strong>1</strong>.</li>
+            <li><strong>Standard SMS:</strong> Reply <strong>1</strong> to confirm home, or reply your <strong>4-digit PIN</strong> when landed.</li>
+          </ul>
+          <div style="display:flex; gap:8px;">
+            <input id="sms-sim-phone" type="text" placeholder="Phone (072...)" style="padding:10px; font-size:14px;">
+            <button onclick="simulateVoicePress()" class="btn-small" style="background:#0f766e; color:#fff; border:none; white-space:nowrap;">📞 Call Press '1'</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB B: SELF-REGISTRATION -->
+      <div id="pane-register" class="hidden">
+        <h2 style="font-size:20px; font-weight:800;">New Patient Registration</h2>
+        <p style="color:#475569; font-size:14px; margin-top:4px;">Register your clinic file and yard GPS for home drone delivery.</p>
+
+        <label>Full Name</label>
+        <input id="reg-name" type="text" placeholder="e.g., Gogo Zanele Mkhize">
+
+        <div class="grid-2">
+          <div>
+            <label>Clinic File No.</label>
+            <input id="reg-file" type="text" placeholder="DUD-001">
+          </div>
+          <div>
+            <label>Cell Phone Number</label>
+            <input id="reg-phone" type="text" placeholder="0721234567">
+          </div>
+        </div>
+
+        <label>Email Address (Optional)</label>
+        <input id="reg-email" type="email" placeholder="patient@email.com">
+
+        <label>Create Login Password or PIN (Min 4 chars)</label>
+        <div class="pwd-wrap">
+          <input id="reg-secret" type="password" placeholder="e.g., 4567 or MyPass26">
+          <button type="button" onclick="toggleInputPwd('reg-secret', this)" class="pwd-toggle">👁️ Show</button>
+        </div>
+
+        <button type="button" onclick="captureMyYardGPS()" class="btn-gps">📍 Capture My Yard GPS Automatically</button>
+        <div class="grid-2">
+          <div>
+            <label>Yard Latitude</label>
+            <input id="reg-lat" type="number" step="any" placeholder="-30.0881">
+          </div>
+          <div>
+            <label>Yard Longitude</label>
+            <input id="reg-lon" type="number" step="any" placeholder="30.5925">
+          </div>
+        </div>
+
+        <button onclick="selfRegisterPatient()" class="btn btn-teal">✅ Register & Sign In</button>
+        <p id="reg-err" class="error-msg hidden"></p>
+      </div>
+
+      <!-- TAB C: PIN RECOVERY -->
+      <div id="pane-recover" class="hidden">
+        <h2 style="font-size:20px; font-weight:800;">Reset Login Password / PIN</h2>
+        <p style="color:#475569; font-size:14px; margin-top:4px;">Verify your Clinic File Number and Cell Phone to set a new login password or PIN.</p>
+
+        <label>1. Clinic File Number</label>
+        <input id="rec-file" type="text" placeholder="e.g., DUD-001">
+
+        <label>2. Registered Cell Phone Number</label>
+        <input id="rec-phone" type="text" placeholder="e.g., 0721234567">
+
+        <label>3. New Login Password or PIN (Min 4 chars)</label>
+        <div class="pwd-wrap">
+          <input id="rec-secret" type="password" placeholder="Enter new password or PIN">
+          <button type="button" onclick="toggleInputPwd('rec-secret', this)" class="pwd-toggle">👁️ Show</button>
+        </div>
+
+        <button onclick="recoverAccountSecret()" class="btn btn-teal">🔄 Reset Password / PIN</button>
+        <p id="rec-msg" class="hidden"></p>
+      </div>
+    </div>
+
+    <!-- LOGGED-IN PATIENT DASHBOARD -->
+    <div id="portal-view" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px;">
+        <div>
+          <p style="font-size:12px; color:#0f766e; font-weight:800; text-transform:uppercase;">Signed In Patient</p>
+          <h2 id="pat-greeting" style="font-size:19px; font-weight:800; margin-top:2px;">Patient</h2>
+          <p id="pat-subinfo" style="font-size:13px; color:#64748b;"></p>
+        </div>
+        <button onclick="patientLogout()" class="btn-small">Sign Out</button>
+      </div>
+
+      <div id="delivery-container"></div>
+    </div>
+  </main>
+
+  <script>
+    const API = "";
+    const CLINIC_SMS_NUMBER = "+27000000000";
+    let currentPatient = null;
+    let lastRenderedJson = "";
+    let revealedPins = {};
+    let pollInterval = null;
+    let deferredInstallPrompt = null;
+    let lastMissionStatus = {};
+
+    const PATIENT_STEPS = [
+      { keys: ["SCHEDULED"], label: "Ready" },
+      { keys: ["CONFIRMED_HOME"], label: "Home" },
+      { keys: ["IN_FLIGHT"], label: "Flying" },
+      { keys: ["ABOVE_YARD_HOVERING"], label: "Above Yard" },
+      { keys: ["LANDED_AT_YARD"], label: "Landed" },
+      { keys: ["DELIVERED_UNLOCKED", "RETURNED_TO_BASE"], label: "Delivered" }
+    ];
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("install-banner").classList.remove("hidden");
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) {
+        alert("Tap your browser menu (⋮ or Share) and select 'Add to Home Screen' / 'Install App'.");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("install-banner").classList.add("hidden");
+    }
+
+    function playAlertChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch {}
+    }
+
+    function renderPatientFlightSVG(status) {
+      const posMap = {
+        "SCHEDULED": { x: 65, y: 40, label: "At Dududu Clinic" },
+        "CONFIRMED_HOME": { x: 65, y: 40, label: "Preparing Takeoff" },
+        "IN_FLIGHT": { x: 210, y: 32, label: "Flying to Your Yard" },
+        "ABOVE_YARD_HOVERING": { x: 355, y: 18, label: "HOVERING OVERHEAD" },
+        "LANDED_AT_YARD": { x: 355, y: 40, label: "Landed in Yard" },
+        "DELIVERED_UNLOCKED": { x: 210, y: 32, label: "Returning to Clinic" },
+        "RETURNED_TO_BASE": { x: 65, y: 40, label: "Delivered & Returned" }
+      };
+      const drone = posMap[status] || posMap["SCHEDULED"];
+      const color = status === "ABOVE_YARD_HOVERING" ? "#ea580c" : "#0d9488";
+
+      return `
+        <div class="flight-visual">
+          <svg viewBox="0 0 420 72" width="100%" height="72">
+            <line x1="65" y1="40" x2="355" y2="40" stroke="#99f6e4" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="65" cy="40" r="7" fill="#0f766e"/>
+            <text x="65" y="62" fill="#0f766e" font-size="11" font-weight="800" text-anchor="middle">Dududu Clinic</text>
+            <circle cx="355" cy="40" r="7" fill="#0f766e"/>
+            <text x="355" y="62" fill="#0f766e" font-size="11" font-weight="800" text-anchor="middle">Your Yard</text>
+            <circle cx="${drone.x}" cy="${drone.y}" r="12" fill="${color}" fill-opacity="0.22"/>
+            <circle cx="${drone.x}" cy="${drone.y}" r="6" fill="${color}"/>
+            <text x="${drone.x}" y="${drone.y - 10}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle">🚁 ${drone.label}</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    function setConnectionState(isOnline) {
+      const dot = document.getElementById("conn-dot");
+      const txt = document.getElementById("conn-text");
+      const banner = document.getElementById("offline-banner");
+      if (isOnline) {
+        dot.className = "dot";
+        txt.textContent = "Live Sync";
+        banner.classList.add("hidden");
+        flushOfflineQueue();
+      } else {
+        dot.className = "dot-offline";
+        txt.textContent = "Offline Mode";
+        banner.classList.remove("hidden");
+      }
+    }
+
+    function queueOfflineAction(actionObj) {
+      const q = JSON.parse(localStorage.getItem("dududu_offline_queue") || "[]");
+      q.push(actionObj);
+      localStorage.setItem("dududu_offline_queue", JSON.stringify(q));
+    }
+
+    async function flushOfflineQueue() {
+      const q = JSON.parse(localStorage.getItem("dududu_offline_queue") || "[]");
+      if (!q.length) return;
+      const remaining = [];
+      for (const item of q) {
+        try {
+          const res = await fetch(item.url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: item.body ? JSON.stringify(item.body) : undefined
+          });
+          if (!res.ok && res.status >= 500) remaining.push(item);
+        } catch {
+          remaining.push(item);
+        }
+      }
+      localStorage.setItem("dududu_offline_queue", JSON.stringify(remaining));
+      if (remaining.length === 0 && currentPatient) loadPatientDeliveries(true);
+    }
+
+    function init() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/app/sw.js").catch(() => {});
+      }
+
+      window.addEventListener("online", () => setConnectionState(true));
+      window.addEventListener("offline", () => setConnectionState(false));
+
+      const saved = localStorage.getItem("dududu_patient");
+      if (saved) {
+        currentPatient = JSON.parse(saved);
+        showPortal();
+      }
+    }
+
+    function switchAuthTab(tab) {
+      ["login", "register", "recover"].forEach(t => {
+        document.getElementById(`pane-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`atab-${t}`).classList.toggle("active", t === tab);
+      });
+    }
+
+    function toggleInputPwd(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "🙈 Hide";
+      } else {
+        inp.type = "password";
+        btn.textContent = "👁️ Show";
+      }
+    }
+
+    function captureMyYardGPS() {
+      if (!navigator.geolocation) {
+        alert("GPS is not supported on this device.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("reg-lat").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("reg-lon").value = pos.coords.longitude.toFixed(6);
+        },
+        () => alert("Could not read GPS. Please allow Location access in your browser.")
+      );
+    }
+
+    async function patientLogin() {
+      const identifier = document.getElementById("login-ident").value;
+      const secret = document.getElementById("login-secret").value;
+      const errEl = document.getElementById("login-err");
+      errEl.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${API}/patient/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, secret })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          setConnectionState(true);
+          currentPatient = data.patient;
+          localStorage.setItem("dududu_patient", JSON.stringify(currentPatient));
+          showPortal();
+        } else {
+          errEl.textContent = data.detail || "Login failed.";
+          errEl.classList.remove("hidden");
+        }
+      } catch {
+        setConnectionState(false);
+        errEl.textContent = "No connection to clinic server. Connect to Clinic/Drone Wi-Fi or use SMS/Call.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    async function selfRegisterPatient() {
+      const errEl = document.getElementById("reg-err");
+      errEl.classList.add("hidden");
+
+      const phone = document.getElementById("reg-phone").value.trim();
+      const secret = document.getElementById("reg-secret").value.trim();
+      const payload = {
+        full_name: document.getElementById("reg-name").value.trim(),
+        clinic_file_no: document.getElementById("reg-file").value.trim(),
+        phone_number: phone,
+        email: document.getElementById("reg-email").value.trim(),
+        login_secret: secret,
+        yard_gps_lat: parseFloat(document.getElementById("reg-lat").value),
+        yard_gps_lon: parseFloat(document.getElementById("reg-lon").value)
+      };
+
+      if (!payload.full_name || !payload.clinic_file_no || !phone || isNaN(payload.yard_gps_lat) || isNaN(payload.yard_gps_lon)) {
+        errEl.textContent = "Please fill in your Name, File Number, Phone, Password/PIN, and Yard GPS.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const res = await fetch(`${API}/patients/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        document.getElementById("login-ident").value = phone;
+        document.getElementById("login-secret").value = secret;
+        await patientLogin();
+      } else {
+        errEl.textContent = data.detail || "Registration failed.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    async function recoverAccountSecret() {
+      const msgEl = document.getElementById("rec-msg");
+      msgEl.classList.add("hidden");
+
+      const payload = {
+        clinic_file_no: document.getElementById("rec-file").value,
+        phone_number: document.getElementById("rec-phone").value,
+        new_secret: document.getElementById("rec-secret").value
+      };
+
+      const res = await fetch(`${API}/patient/recover-pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      msgEl.classList.remove("hidden");
+      if (res.ok) {
+        msgEl.className = "success-msg";
+        msgEl.textContent = `✅ ${data.message}`;
+        document.getElementById("login-ident").value = payload.phone_number.trim();
+        setTimeout(() => switchAuthTab("login"), 1500);
+      } else {
+        msgEl.className = "error-msg";
+        msgEl.textContent = `❌ ${data.detail || "Could not reset PIN."}`;
+      }
+    }
+
+    function patientLogout() {
+      currentPatient = null;
+      localStorage.removeItem("dududu_patient");
+      if (pollInterval) clearInterval(pollInterval);
+      document.getElementById("portal-view").classList.add("hidden");
+      document.getElementById("auth-view").classList.remove("hidden");
+      document.getElementById("login-secret").value = "";
+    }
+
+    function showPortal() {
+      document.getElementById("auth-view").classList.add("hidden");
+      document.getElementById("portal-view").classList.remove("hidden");
+      document.getElementById("pat-greeting").textContent = currentPatient.full_name;
+      document.getElementById("pat-subinfo").textContent = `File #${currentPatient.clinic_file_no} • ${currentPatient.phone_number}`;
+      loadPatientDeliveries(true);
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        if (!document.hidden && currentPatient) loadPatientDeliveries(false);
+      }, 3000);
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) {
+        alert(text);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.rate = 0.92;
+      window.speechSynthesis.speak(msg);
+    }
+
+    function togglePinVisibility(deliveryId, realPin) {
+      revealedPins[deliveryId] = !revealedPins[deliveryId];
+      const display = document.getElementById(`secret-display-${deliveryId}`);
+      const btn = document.getElementById(`secret-btn-${deliveryId}`);
+      if (revealedPins[deliveryId]) {
+        display.textContent = realPin;
+        btn.textContent = "🙈 Hide";
+      } else {
+        display.textContent = "****";
+        btn.textContent = "👁️ Show";
+      }
+    }
+
+    async function loadPatientDeliveries(forceRender = false) {
+      if (!currentPatient) return;
+      if (!forceRender && document.activeElement && document.activeElement.tagName === "INPUT") return;
+
+      let deliveries = [];
+      try {
+        const res = await fetch(`${API}/deliveries/patient/${currentPatient.id}`);
+        deliveries = await res.json();
+        localStorage.setItem(`dududu_cache_${currentPatient.id}`, JSON.stringify(deliveries));
+        setConnectionState(true);
+      } catch {
+        setConnectionState(false);
+        const cached = localStorage.getItem(`dududu_cache_${currentPatient.id}`);
+        if (!cached) return;
+        deliveries = JSON.parse(cached);
+      }
+
+      deliveries.forEach(d => {
+        if (lastMissionStatus[d.id] && lastMissionStatus[d.id] !== d.status) {
+          playAlertChime();
+        }
+        lastMissionStatus[d.id] = d.status;
+      });
+
+      const currentJson = JSON.stringify(deliveries);
+      if (!forceRender && currentJson === lastRenderedJson) return;
+      lastRenderedJson = currentJson;
+
+      const container = document.getElementById("delivery-container");
+      if (!deliveries.length) {
+        container.innerHTML = `<div class="card" style="text-align:center; color:#64748b; padding:36px;">No active medication deliveries found for your account.</div>`;
+        return;
+      }
+
+      container.innerHTML = deliveries.map(d => {
+        let statusBanner = "";
+        let interactiveArea = "";
+        let voiceMessage = "";
+        const isShown = !!revealedPins[d.id];
+
+        const activeStepIdx = PATIENT_STEPS.findIndex(s => s.keys.includes(d.status));
+        const progressHtml = `
+          <div class="progress-track">
+            ${PATIENT_STEPS.map((st, idx) => {
+              const cls = idx < activeStepIdx ? "done" : (idx === activeStepIdx ? "active" : "");
+              return `<div class="p-step ${cls}"><div class="p-bar"></div><div class="p-label">${st.label}</div></div>`;
+            }).join("")}
+          </div>
+        `;
+
+        const showPinStages = ["IN_FLIGHT", "ABOVE_YARD_HOVERING", "LANDED_AT_YARD"];
+        const privatePinSection = showPinStages.includes(d.status) ? `
+          <div class="secret-pin-bar">
+            <div>
+              <p style="font-size:11px; color:#0f766e; font-weight:800; text-transform:uppercase;">One-Time Drone Box Unlock PIN</p>
+              <p id="secret-display-${d.id}" style="font-size:24px; font-weight:800; letter-spacing:5px; color:#0f172a; margin-top:2px;">
+                ${isShown ? d.otp_pin : '****'}
+              </p>
+            </div>
+            <button id="secret-btn-${d.id}" onclick="togglePinVisibility(${d.id}, '${d.otp_pin}')" class="btn-reveal">
+              ${isShown ? '🙈 Hide' : '👁️ Show'}
+            </button>
+          </div>
+        ` : "";
+
+        if (d.status === "SCHEDULED") {
+          statusBanner = `<span class="badge badge-amber">Action Needed</span>`;
+          voiceMessage = `Sawubona ${currentPatient.full_name}. Your medication is ready at Dududu Clinic. Press the green button to confirm you are at home.`;
+          interactiveArea = `
+            <div class="box-amber">
+              <p style="font-weight:700;">Imithi yakho ilungile. / Your medication is ready at Dududu Clinic. Confirm you are home to launch the drone:</p>
+              <button onclick="confirmHome(${d.id})" class="btn btn-teal">✅ NGISEKHAYA / I AM HOME</button>
+              <a href="sms:${CLINIC_SMS_NUMBER}?body=1" class="sms-link-btn">📩 No Data? Send Standard SMS "1"</a>
+            </div>
+          `;
+        } else if (d.status === "CONFIRMED_HOME") {
+          statusBanner = `<span class="badge badge-sky">Preparing Takeoff</span>`;
+          voiceMessage = `Thank you. You have confirmed you are home. The clinic operator is preparing the drone for takeoff.`;
+          interactiveArea = `<div class="box-gray">✅ Confirmed home. Clinic flight operator is completing pre-flight checks. Keep your yard clear.</div>`;
+        } else if (d.status === "IN_FLIGHT") {
+          statusBanner = `<span class="badge badge-indigo">🚁 Drone In Flight</span>`;
+          voiceMessage = `The drone has taken off and is flying to your yard. Stay at least 10 meters clear of the landing zone.`;
+          interactiveArea = `
+            ${privatePinSection}
+            <div class="box-rose">
+              <p style="font-weight:800;">⚠️ Qaphela / Safety Warning</p>
+              <p style="margin-top:4px; font-size:15px;">Drone is flying to your yard. Stay at least <strong>10 meters clear</strong> of the landing zone.</p>
+            </div>
+          `;
+        } else if (d.status === "ABOVE_YARD_HOVERING") {
+          statusBanner = `<span class="badge badge-orange">🛸 Hovering Above Yard</span>`;
+          voiceMessage = `Attention. The drone is hovering above your yard right now and waiting to land. Keep children and pets 10 meters away.`;
+          interactiveArea = `
+            ${privatePinSection}
+            <div class="box-orange">
+              <p style="font-weight:800;">🚨 DRONE OVERHEAD — WAITING TO LAND</p>
+              <p style="margin-top:4px; font-size:15px;">The drone is hovering above your yard. Ensure children, pets, and obstacles are <strong>10 meters clear</strong> before it touches down.</p>
+            </div>
+          `;
+        } else if (d.status === "LANDED_AT_YARD") {
+          statusBanner = `<span class="badge badge-green">Landed in Yard</span>`;
+          voiceMessage = `The drone has landed in your yard. Wait for the propellers to stop completely, then enter your 4 digit unlock PIN ${d.otp_pin.split('').join(' ')}.`;
+          interactiveArea = `
+            ${privatePinSection}
+            <div class="box-green">
+              <p style="font-weight:800; margin-bottom:8px;">1. Wait for propellers to stop completely.<br>2. Enter your 4-digit Drone Unlock PIN:</p>
+              <input id="pin-${d.id}" type="password" inputmode="numeric" maxlength="4" placeholder="****"
+                     oninput="handlePinTyping(${d.id}, this.value)" class="pin-input">
+              <div id="pin-status-${d.id}" class="feedback-msg"></div>
+              <a href="sms:${CLINIC_SMS_NUMBER}?body=${d.otp_pin}" class="sms-link-btn">📩 No Data? Unlock via Standard SMS</a>
+            </div>
+          `;
+        } else {
+          statusBanner = `<span class="badge badge-gray">${d.status}</span>`;
+          voiceMessage = `Your medication box has been unlocked and delivered.`;
+          interactiveArea = `<div class="box-green" style="font-weight:700;">✅ Medication delivered and unlocked at ${d.unlocked_at || 'yard'}.</div>`;
+        }
+
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              ${statusBanner}
+              <span style="font-size:13px; font-weight:700; color:#0f766e;">❄️ Cooler: ${d.cooler_temp}°C</span>
+            </div>
+            <h2 style="font-size:20px; font-weight:800; margin-top:12px;">${d.medication_notes}</h2>
+            <p style="font-size:13px; color:#64748b; margin-top:4px;">📅 ${d.scheduled_date} • ${d.time_window}</p>
+            ${renderPatientFlightSVG(d.status)}
+            ${progressHtml}
+            <button type="button" onclick="speakText('${voiceMessage.replace(/'/g, "")}')" class="btn-voice">🔊 Lalela / Read Instructions Out Loud</button>
+            ${interactiveArea}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function confirmHome(deliveryId) {
+      const url = `${API}/deliveries/${deliveryId}/confirm-home`;
+      try {
+        const res = await fetch(url, { method: "POST" });
+        if (res.ok) loadPatientDeliveries(true);
+        else { const e = await res.json(); alert(e.detail); }
+      } catch {
+        queueOfflineAction({ url, body: null });
+        setConnectionState(false);
+        const cached = JSON.parse(localStorage.getItem(`dududu_cache_${currentPatient.id}`) || "[]");
+        const item = cached.find(x => x.id === deliveryId);
+        if (item) item.status = "CONFIRMED_HOME";
+        localStorage.setItem(`dududu_cache_${currentPatient.id}`, JSON.stringify(cached));
+        loadPatientDeliveries(true);
+      }
+    }
+
+    function handlePinTyping(deliveryId, val) {
+      const clean = val.replace(/\D/g, "").slice(0, 4);
+      const inputEl = document.getElementById(`pin-${deliveryId}`);
+      inputEl.value = clean;
+
+      const statusEl = document.getElementById(`pin-status-${deliveryId}`);
+      if (clean.length < 4) {
+        statusEl.textContent = `${clean.length}/4 digits entered`;
+        statusEl.style.color = "#065f46";
+        return;
+      }
+
+      statusEl.textContent = "⏳ Validating Drone PIN...";
+      statusEl.style.color = "#0369a1";
+      unlockBox(deliveryId, clean);
+    }
+
+    async function unlockBox(deliveryId, entered_pin) {
+      const statusEl = document.getElementById(`pin-status-${deliveryId}`);
+      const inputEl = document.getElementById(`pin-${deliveryId}`);
+      const url = `${API}/deliveries/verify-pin`;
+      const payload = { delivery_id: deliveryId, entered_pin };
+
+      try {
+        const res = await fetch(url, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          statusEl.textContent = `✅ ${data.message} (${data.esp32_command})`;
+          statusEl.style.color = "#047857";
+          setTimeout(() => loadPatientDeliveries(true), 1200);
+        } else {
+          statusEl.textContent = `❌ ${data.detail}`;
+          statusEl.style.color = "#be123c";
+          inputEl.value = "";
+        }
+      } catch {
+        queueOfflineAction({ url, body: payload });
+        setConnectionState(false);
+        statusEl.textContent = "📡 Offline: PIN queued to unlock when signal connects, or tap 'Unlock via Standard SMS' below.";
+        statusEl.style.color = "#92400e";
+      }
+    }
+
+    async function simulateVoicePress() {
+      const phone = document.getElementById("sms-sim-phone").value.trim();
+      if (!phone) { alert("Enter the patient's phone number first."); return; }
+      const res = await fetch(`${API}/voice/dtmf`, {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ phone_number: phone, digit_pressed: "1" })
+      });
+      const data = await res.json();
+      if (res.ok) alert(`✅ Voice Call Keypress '1' Received! Status: ${data.status}`);
+      else alert(`❌ ${data.detail}`);
+    }
+
+    init();
+  </script>
+</body>
+</html>
