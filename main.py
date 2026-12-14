@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Form, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel
 from typing import Optional
 import sqlite3
@@ -8,15 +8,28 @@ import random
 import time
 from datetime import datetime
 import os
+import africastalking
 
 app = FastAPI(title="Dududu Clinic Drone Delivery API")
 DB_NAME = "dududu_clinic.db"
 OPERATOR_PASSCODE = "2026"
 AUTO_RETURN_DELAY_SECONDS = 10
 
+# --- AFRICA'S TALKING CONFIGURATION (Set in Render Environment Variables) ---
+AT_USERNAME = os.environ.get("AT_USERNAME", "sandbox")
+AT_API_KEY = os.environ.get("AT_API_KEY", "")
+AT_VOICE_NUMBER = os.environ.get("AT_VOICE_NUMBER", "")  # e.g., +2711... or +254... from AT dashboard
+AT_SENDER_ID = os.environ.get("AT_SENDER_ID", "")        # Optional approved Shortcode / Alphanumeric ID
+
+sms_client = None
+voice_client = None
+if AT_API_KEY:
+    africastalking.initialize(AT_USERNAME, AT_API_KEY)
+    sms_client = africastalking.SMS
+    voice_client = africastalking.Voice
+
 STATIC_DIR = "static" if os.path.isdir("static") else "."
 app.mount("/app", StaticFiles(directory=STATIC_DIR), name="static")
-
 
 def now_str():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -33,6 +46,15 @@ def normalize_sa_phone(phone: str) -> list[str]:
     if clean.startswith("0") and len(clean) == 10:
         return [clean, "+27" + clean[1:], "27" + clean[1:]]
     return [clean]
+
+def to_e164_sa(phone: str) -> str:
+    """Converts 0721234567 -> +27721234567 for Africa's Talking API."""
+    clean = "".join(ch for ch in phone if ch.isdigit() or ch == "+")
+    if clean.startswith("0") and len(clean) == 10:
+        return "+27" + clean[1:]
+    if clean.startswith("27") and len(clean) == 11:
+        return "+" + clean
+    return clean
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -132,13 +154,30 @@ class VoiceKeypress(BaseModel):
     digit_pressed: str
 
 def send_sms_alert(phone: str, message: str):
-    print(f"\n[SMS SENT TO {phone}]: {message}\n")
-    return {"recipient": phone, "sms_body": message}
+    e164_phone = to_e164_sa(phone)
+    print(f"\n[SMS SENT TO {e164_phone}]: {message}\n")
+    if sms_client:
+        try:
+            kwargs = {"message": message, "recipients": [e164_phone]}
+            if AT_SENDER_ID:
+                kwargs["sender_id"] = AT_SENDER_ID
+            resp = sms_client.send(**kwargs)
+            print(f"[AFRICA'S TALKING SMS RESPONSE]: {resp}")
+        except Exception as e:
+            print(f"[AFRICA'S TALKING SMS ERROR]: {e}")
+    return {"recipient": e164_phone, "sms_body": message}
 
 def trigger_outbound_voice_call(phone: str, voice_script: str):
-    """Places an automated isiZulu/English voice call (zero data/airtime needed to receive)."""
-    print(f"\n[OUTBOUND VOICE CALL TO {phone}]: 🔊 '{voice_script}'\n")
-    return {"calling": phone, "voice_script": voice_script}
+    """Places an automated isiZulu/English voice call via Africa's Talking (R0 airtime needed to receive)."""
+    e164_phone = to_e164_sa(phone)
+    print(f"\n[OUTBOUND VOICE CALL TO {e164_phone}]: 🔊 '{voice_script}'\n")
+    if voice_client and AT_VOICE_NUMBER:
+        try:
+            resp = voice_client.call(callFrom=AT_VOICE_NUMBER, callTo=[e164_phone])
+            print(f"[AFRICA'S TALKING VOICE RESPONSE]: {resp}")
+        except Exception as e:
+            print(f"[AFRICA'S TALKING VOICE ERROR]: {e}")
+    return {"calling": e164_phone, "voice_script": voice_script}
 
 def auto_return_to_base_task(delivery_id: int):
     time.sleep(AUTO_RETURN_DELAY_SECONDS)
@@ -155,6 +194,98 @@ def auto_return_to_base_task(delivery_id: int):
         conn.commit()
         print(f"\n[DRONE TELEMETRY]: Delivery #{delivery_id} automatically returned to Dududu Clinic base at {ts}.\n")
     conn.close()
+
+def process_patient_sms_logic(sender_phone: str, message_text: str, background_tasks: BackgroundTasks):
+    reply = message_text.strip().upper()
+    variants = normalize_sa_phone(sender_phone)
+    placeholders = ",".join("?" for _ in variants)
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute(
+        f"""
+        SELECT d.id, d.status, d.otp_pin, p.full_name, p.phone_number FROM deliveries d
+        JOIN patients p ON d.patient_id = p.id
+        WHERE p.phone_number IN ({placeholders}) AND d.status IN ('SCHEDULED', 'LANDED_AT_YARD')
+        ORDER BY d.id DESC LIMIT 1
+        """,
+        variants,
+    )
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail=f"No pending delivery found for {sender_phone}.")
+
+    delivery_id, status, real_pin, full_name, registered_phone = row
+    ts = now_str()
+
+    if status == "SCHEDULED" and reply in ["1", "YES", "YEBO", "HOME"]:
+        cursor.execute(
+            "UPDATE deliveries SET status = 'CONFIRMED_HOME', confirmed_home_at = ?, updated_at = ? WHERE id = ?",
+            (ts, ts, delivery_id),
+        )
+        conn.commit()
+        conn.close()
+        send_sms_alert(registered_phone, f"Dududu Clinic: Siyabonga {full_name}! Home confirmed via SMS. Drone preparing for launch.")
+        return {"delivery_id": delivery_id, "status": "CONFIRMED_HOME", "confirmed_via": "SMS_REPLY"}
+
+    if status == "LANDED_AT_YARD" and reply == real_pin:
+        cursor.execute(
+            "UPDATE deliveries SET status = 'DELIVERED_UNLOCKED', unlocked_at = ?, updated_at = ? WHERE id = ?",
+            (ts, ts, delivery_id),
+        )
+        conn.commit()
+        conn.close()
+        background_tasks.add_task(auto_return_to_base_task, delivery_id)
+        return {"delivery_id": delivery_id, "status": "DELIVERED_UNLOCKED", "esp32_command": "UNLOCK_SOLENOID"}
+
+    conn.close()
+    raise HTTPException(status_code=400, detail="Reply '1' when scheduled to confirm home, or reply your 4-digit PIN after landing.")
+
+def process_voice_digit_logic(caller_phone: str, digit: str, background_tasks: BackgroundTasks):
+    variants = normalize_sa_phone(caller_phone)
+    placeholders = ",".join("?" for _ in variants)
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute(
+        f"""
+        SELECT d.id, d.status, p.full_name FROM deliveries d
+        JOIN patients p ON d.patient_id = p.id
+        WHERE p.phone_number IN ({placeholders}) AND d.status IN ('SCHEDULED', 'LANDED_AT_YARD')
+        ORDER BY d.id DESC LIMIT 1
+        """,
+        variants,
+    )
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+
+    delivery_id, status, full_name = row
+    ts = now_str()
+
+    if digit == "1" and status == "SCHEDULED":
+        cursor.execute(
+            "UPDATE deliveries SET status = 'CONFIRMED_HOME', confirmed_home_at = ?, updated_at = ? WHERE id = ?",
+            (ts, ts, delivery_id),
+        )
+        conn.commit()
+        conn.close()
+        return {"delivery_id": delivery_id, "status": "CONFIRMED_HOME", "full_name": full_name}
+
+    if digit == "1" and status == "LANDED_AT_YARD":
+        cursor.execute(
+            "UPDATE deliveries SET status = 'DELIVERED_UNLOCKED', unlocked_at = ?, updated_at = ? WHERE id = ?",
+            (ts, ts, delivery_id),
+        )
+        conn.commit()
+        conn.close()
+        background_tasks.add_task(auto_return_to_base_task, delivery_id)
+        return {"delivery_id": delivery_id, "status": "DELIVERED_UNLOCKED", "full_name": full_name}
+
+    conn.close()
+    return None
 
 @app.get("/")
 def root():
@@ -309,101 +440,68 @@ def schedule_delivery(order: DeliverySchedule):
     )
     return {"delivery_id": delivery_id, "status": "SCHEDULED", "message": "Scheduled, SMS sent & Outbound Voice Call placed."}
 
+# --- JSON WEBHOOK (For Simulator / Custom Forwarders) ---
 @app.post("/sms/webhook")
 def receive_sms_reply(sms: SmsReplyWebhook, background_tasks: BackgroundTasks):
-    """Offline SMS fallback (Android Forwarder / SMS Gateway): Reply '1' to confirm home OR reply 4-digit PIN to unlock."""
-    reply = sms.message_text.strip().upper()
-    variants = normalize_sa_phone(sms.phone_number)
-    placeholders = ",".join("?" for _ in variants)
+    return process_patient_sms_logic(sms.phone_number, sms.message_text, background_tasks)
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute(
-        f"""
-        SELECT d.id, d.status, d.otp_pin, p.full_name, p.phone_number FROM deliveries d
-        JOIN patients p ON d.patient_id = p.id
-        WHERE p.phone_number IN ({placeholders}) AND d.status IN ('SCHEDULED', 'LANDED_AT_YARD')
-        ORDER BY d.id DESC LIMIT 1
-        """,
-        variants,
-    )
-    row = cursor.fetchone()
-    if not row:
-        conn.close()
-        raise HTTPException(status_code=404, detail=f"No pending delivery found for {sms.phone_number}.")
+# --- AFRICA'S TALKING INCOMING SMS CALLBACK (Form-Encoded: from, text) ---
+@app.post("/at/sms/callback")
+def africastalking_sms_callback(
+    background_tasks: BackgroundTasks,
+    sender: str = Form(..., alias="from"),
+    text: str = Form(...)
+):
+    return process_patient_sms_logic(sender, text, background_tasks)
 
-    delivery_id, status, real_pin, full_name, registered_phone = row
-    ts = now_str()
+# --- AFRICA'S TALKING VOICE XML WEBHOOK (Handles Automated Call + Keypad '1') ---
+@app.post("/at/voice/callback")
+def africastalking_voice_callback(
+    background_tasks: BackgroundTasks,
+    callerNumber: str = Form(""),
+    destinationNumber: str = Form(""),
+    dtmfDigits: Optional[str] = Form(None),
+    direction: str = Form("Outbound")
+):
+    patient_phone = destinationNumber if direction == "Outbound" else callerNumber
 
-    if status == "SCHEDULED" and reply in ["1", "YES", "YEBO", "HOME"]:
-        cursor.execute(
-            "UPDATE deliveries SET status = 'CONFIRMED_HOME', confirmed_home_at = ?, updated_at = ? WHERE id = ?",
-            (ts, ts, delivery_id),
-        )
-        conn.commit()
-        conn.close()
-        send_sms_alert(registered_phone, f"Dududu Clinic: Siyabonga {full_name}! Home confirmed via SMS. Drone preparing for launch.")
-        return {"delivery_id": delivery_id, "status": "CONFIRMED_HOME", "confirmed_via": "SMS_REPLY"}
+    if dtmfDigits:
+        result = process_voice_digit_logic(patient_phone, dtmfDigits.strip(), background_tasks)
+        if result and result["status"] == "CONFIRMED_HOME":
+            xml = """<?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <Say voice="woman">Siyabonga! Thank you. We have confirmed you are at home. The Dududu Clinic drone is preparing for takeoff. Goodbye.</Say>
+            </Response>"""
+            return Response(content=xml, media_type="application/xml")
+        if result and result["status"] == "DELIVERED_UNLOCKED":
+            xml = """<?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <Say voice="woman">Siyabonga! Your cooler box is now unlocked. Please collect your medication safely. Goodbye.</Say>
+            </Response>"""
+            return Response(content=xml, media_type="application/xml")
 
-    if status == "LANDED_AT_YARD" and reply == real_pin:
-        cursor.execute(
-            "UPDATE deliveries SET status = 'DELIVERED_UNLOCKED', unlocked_at = ?, updated_at = ? WHERE id = ?",
-            (ts, ts, delivery_id),
-        )
-        conn.commit()
-        conn.close()
-        background_tasks.add_task(auto_return_to_base_task, delivery_id)
-        return {"delivery_id": delivery_id, "status": "DELIVERED_UNLOCKED", "esp32_command": "UNLOCK_SOLENOID"}
-
-    conn.close()
-    raise HTTPException(status_code=400, detail="Reply '1' when scheduled to confirm home, or reply your 4-digit PIN after landing.")
+    # Initial prompt played when the patient answers the free incoming phone call
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+        <GetDigits timeout="15" numDigits="1">
+            <Say voice="woman">Sawubona, ucingo oluvela eDududu Clinic. Imithi yakho ilungile. Cindezela u-1 uma usekhaya, noma ukuvula ibhokisi. Hello from Dududu Clinic. Press 1 on your phone keypad now to confirm.</Say>
+        </GetDigits>
+        <Say voice="woman">We did not receive a key press. Goodbye.</Say>
+    </Response>"""
+    return Response(content=xml, media_type="application/xml")
 
 @app.post("/voice/dtmf")
 def handle_voice_keypress(data: VoiceKeypress, background_tasks: BackgroundTasks):
-    """Handles keypad press ('1') when gogo/mkhulu answers the automated clinic voice call."""
     if data.digit_pressed.strip() != "1":
         return {"status": "ignored", "message": "Press 1 on your phone keypad to confirm."}
-
-    variants = normalize_sa_phone(data.phone_number)
-    placeholders = ",".join("?" for _ in variants)
-
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute(
-        f"""
-        SELECT d.id, d.status, p.full_name FROM deliveries d
-        JOIN patients p ON d.patient_id = p.id
-        WHERE p.phone_number IN ({placeholders}) AND d.status IN ('SCHEDULED', 'LANDED_AT_YARD')
-        ORDER BY d.id DESC LIMIT 1
-        """,
-        variants,
-    )
-    row = cursor.fetchone()
-    if not row:
-        conn.close()
+    result = process_voice_digit_logic(data.phone_number, "1", background_tasks)
+    if not result:
         raise HTTPException(status_code=404, detail="No active delivery waiting for call confirmation.")
-
-    delivery_id, status, full_name = row
-    ts = now_str()
-
-    if status == "SCHEDULED":
-        cursor.execute(
-            "UPDATE deliveries SET status = 'CONFIRMED_HOME', confirmed_home_at = ?, updated_at = ? WHERE id = ?",
-            (ts, ts, delivery_id),
-        )
-        conn.commit()
-        conn.close()
-        return {"delivery_id": delivery_id, "status": "CONFIRMED_HOME", "message": f"{full_name} confirmed home via voice call!"}
-
-    if status == "LANDED_AT_YARD":
-        cursor.execute(
-            "UPDATE deliveries SET status = 'DELIVERED_UNLOCKED', unlocked_at = ?, updated_at = ? WHERE id = ?",
-            (ts, ts, delivery_id),
-        )
-        conn.commit()
-        conn.close()
-        background_tasks.add_task(auto_return_to_base_task, delivery_id)
-        return {"delivery_id": delivery_id, "status": "DELIVERED_UNLOCKED", "esp32_command": "UNLOCK_SOLENOID"}
+    return {
+        "delivery_id": result["delivery_id"],
+        "status": result["status"],
+        "message": f"{result['full_name']} confirmed via voice call!",
+    }
 
 @app.post("/deliveries/{delivery_id}/confirm-home")
 def patient_confirm_home(delivery_id: int):
