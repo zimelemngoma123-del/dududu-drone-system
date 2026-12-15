@@ -4,12 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dududu Clinic | Drone Flight Control</title>
-    <link rel="manifest" href="/app/operator-manifest.json">
+  <link rel="manifest" href="/app/operator-manifest.json">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" sizes="512x512" href="/app/operator-icon-512.png">
-
   <style>
     :root {
       --bg: #020617;
@@ -45,6 +44,8 @@
     .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #451a03; }
     .btn-assist { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: var(--sky); padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; }
     .btn-assist:hover { background: rgba(56, 189, 248, 0.24); }
+    .btn-call { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 12px; }
+    .btn-call:hover { background: rgba(16, 185, 129, 0.25); }
     .btn-outline { background: var(--surface-2); color: var(--text); border: 1px solid #334155; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn-outline:hover { border-color: var(--emerald); color: var(--emerald); }
     .error-msg { color: var(--rose); font-size: 13px; margin-top: 12px; font-weight: 600; }
@@ -473,7 +474,7 @@
                 <p class="sub">📱 ${p.phone_number} ${p.email ? '• ✉️ ' + p.email : ''} • 🔒 Login: ****</p>
                 <p class="sub">📍 Yard GPS: ${p.yard_gps_lat}, ${p.yard_gps_lon}</p>
               </div>
-              <span class="status-badge">Registered</span>
+              <a href="tel:${p.phone_number}" class="btn-outline" style="text-decoration:none;">📞 Call</a>
             </div>
           </div>
         `).join("");
@@ -536,6 +537,8 @@
                   <p style="font-size:11px; color:#64748b; margin-top:6px;">🔒 Unlock PIN: ****</p>
                 </div>
               </div>
+
+              <a href="tel:${d.phone_number}" class="btn-call">📞 Call Patient Directly (${d.phone_number})</a>
 
               ${renderCorridorSVG(d.status, d.full_name)}
               ${hoverBanner}
