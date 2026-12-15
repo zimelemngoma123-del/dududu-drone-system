@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dududu Clinic | Patient Drone Delivery</title>
   <link rel="manifest" href="/app/manifest.json">
+  <meta name="theme-color" content="#0f766e">
   <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" sizes="512x512" href="/app/icon-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="512x512" href="/app/icon-512.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: #e8eef4; color: #0f172a; min-height: 100vh; padding-bottom: 48px; font-size: 16px; }
+    body { background: #e8eef4; color: #0f172a; min-height: 100vh; padding-bottom: 96px; font-size: 16px; }
     .hidden { display: none !important; }
 
     header { background: linear-gradient(135deg, #0f766e, #115e59); color: #ffffff; padding: 18px 20px; box-shadow: 0 6px 20px rgba(15, 118, 110, 0.25); }
@@ -43,7 +44,7 @@
     .btn-voice { background: #eff6ff; border: 2px solid #93c5fd; color: #1e40af; padding: 12px 14px; border-radius: 14px; font-size: 15px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 12px; }
     .btn-small { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-reveal { background: #ffffff; border: 2px solid #0d9488; color: #0f766e; padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
-    .sms-link-btn { display: block; text-align: center; text-decoration: none; background: #ffffff; border: 2px solid #0f766e; color: #0f766e; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 800; margin-top: 10px; }
+    .sms-link-btn { display: block; width: 100%; text-align: center; text-decoration: none; background: #ffffff; border: 2px solid #0f766e; color: #0f766e; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 800; margin-top: 10px; cursor: pointer; }
 
     .offline-banner { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; font-weight: 700; line-height: 1.4; }
     .flight-visual { margin-top: 14px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 16px; padding: 10px 12px; }
@@ -76,6 +77,25 @@
     .error-msg { color: #be123c; font-size: 14px; font-weight: 700; margin-top: 12px; text-align: center; }
     .success-msg { color: #047857; font-size: 14px; font-weight: 700; margin-top: 12px; text-align: center; }
     .alt-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px; padding: 16px; margin-top: 18px; }
+
+    /* FLOATING SIMULATOR LAUNCHER & DRAWER */
+    .sim-fab { position: fixed; bottom: 18px; right: 18px; z-index: 40; background: #0f172a; color: #ffffff; border: 2px solid #34d399; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 800; box-shadow: 0 10px 25px rgba(2,6,23,0.45); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .sim-fab-badge { background: #ef4444; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px; }
+
+    .sim-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+    .sim-phone { width: 100%; max-width: 420px; background: #0f172a; color: #f8fafc; border: 2px solid #334155; border-radius: 28px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.75); }
+    .sim-top { background: #1e293b; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .sim-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #020617; padding: 4px; margin: 12px 16px 0; border-radius: 12px; }
+    .sim-mtab { background: none; border: none; color: #94a3b8; font-weight: 800; font-size: 13px; padding: 9px; border-radius: 9px; cursor: pointer; }
+    .sim-mtab.active { background: #0f766e; color: #ffffff; }
+    .sim-body { padding: 16px; }
+    .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 260px; margin: 14px auto; }
+    .key-btn { background: #1e293b; border: 1px solid #475569; color: #ffffff; font-size: 20px; font-weight: 800; padding: 14px 0; border-radius: 50%; cursor: pointer; transition: 0.1s; }
+    .key-btn:active { background: #10b981; color: #022c22; transform: scale(0.95); }
+    .key-btn-one { background: #065f46; border-color: #10b981; color: #6ee7b7; }
+    .sms-thread { background: #020617; border: 1px solid #334155; border-radius: 16px; padding: 12px; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .bubble-in { align-self: flex-start; background: #1e293b; color: #e2e8f0; padding: 10px 12px; border-radius: 14px 14px 14px 4px; font-size: 13px; line-height: 1.4; max-width: 86%; }
+    .bubble-out { align-self: flex-end; background: #0d9488; color: #ffffff; padding: 9px 12px; border-radius: 14px 14px 4px 14px; font-size: 13px; font-weight: 700; max-width: 80%; }
   </style>
 </head>
 <body>
@@ -103,7 +123,7 @@
     </div>
 
     <div id="offline-banner" class="offline-banner hidden">
-      📡 <strong>Offline / No-Data Mode Active:</strong> Showing your saved delivery info. Any button you press is saved on your phone and will sync automatically when signal returns—or use the <strong>No-Data SMS</strong> option below.
+      📡 <strong>Offline / No-Data Mode Active:</strong> Showing your saved delivery info. Any button you press is saved on your phone and will sync automatically when signal returns.
     </div>
 
     <div id="auth-view" class="card">
@@ -131,18 +151,11 @@
         <p id="login-err" class="error-msg hidden"></p>
 
         <div class="alt-box">
-          <p style="font-weight:800; font-size:14px; color:#0f766e;">📞 No Data or Basic Phone? (Zero-Data Mode)</p>
+          <p style="font-weight:800; font-size:14px; color:#0f766e;">📞 Zero-Data Phone Call & SMS Simulator</p>
           <p style="font-size:13px; color:#475569; margin-top:4px; line-height:1.45;">
-            You do <strong>not</strong> need mobile data or a login:
+            Test how rural patients with basic button phones respond with <strong>0 MB of data</strong>:
           </p>
-          <ul style="margin:6px 0 10px 18px; font-size:13px; color:#334155; line-height:1.5;">
-            <li><strong>Free Incoming Call:</strong> Dududu Clinic calls your phone automatically—just answer and press <strong>1</strong>.</li>
-            <li><strong>Standard SMS:</strong> Reply <strong>1</strong> to confirm home, or reply your <strong>4-digit PIN</strong> when landed.</li>
-          </ul>
-          <div style="display:flex; gap:8px;">
-            <input id="sms-sim-phone" type="text" placeholder="Phone (072...)" style="padding:10px; font-size:14px;">
-            <button onclick="simulateVoicePress()" class="btn-small" style="background:#0f766e; color:#fff; border:none; white-space:nowrap;">📞 Call Press '1'</button>
-          </div>
+          <button type="button" onclick="openSimDrawer('call')" class="btn-voice" style="margin-top:10px;">📱 Open Incoming Call & SMS Simulator</button>
         </div>
       </div>
 
@@ -227,15 +240,80 @@
     </div>
   </main>
 
+  <!-- FLOATING SIMULATOR LAUNCH BUTTON -->
+  <button type="button" onclick="openSimDrawer('call')" class="sim-fab">
+    <span>📞 Call / SMS Sim</span>
+    <span id="sim-fab-badge" class="sim-fab-badge hidden">1</span>
+  </button>
+
+  <!-- INTERACTIVE INCOMING CALL & SMS SIMULATOR DRAWER -->
+  <div id="sim-overlay" class="sim-overlay hidden" onclick="if(event.target===this) closeSimDrawer()">
+    <div class="sim-phone">
+      <div class="sim-top">
+        <div>
+          <p style="font-size:11px; color:#34d399; font-weight:800; text-transform:uppercase;">Zero-Data Phone Simulator</p>
+          <p style="font-size:14px; font-weight:800;">Dududu Clinic Automated Line</p>
+        </div>
+        <button type="button" onclick="closeSimDrawer()" style="background:#334155; border:none; color:#fff; width:30px; height:30px; border-radius:50%; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+
+      <div style="padding:10px 16px 0;">
+        <input id="sim-phone-input" type="text" placeholder="Patient Phone (e.g., 0721234567)" style="background:#020617; border:1px solid #475569; color:#fff; padding:10px 12px; font-size:14px; border-radius:10px;">
+      </div>
+
+      <div class="sim-mode-tabs">
+        <button id="smtab-call" type="button" onclick="switchSimMode('call')" class="sim-mtab active">📞 Voice Call (Press 1)</button>
+        <button id="smtab-sms" type="button" onclick="switchSimMode('sms')" class="sim-mtab">💬 SMS Reply</button>
+      </div>
+
+      <!-- CALL KEYPAD VIEW -->
+      <div id="sim-view-call" class="sim-body" style="text-align:center;">
+        <p id="sim-call-prompt" style="font-size:13px; color:#cbd5e1; background:#1e293b; padding:10px 12px; border-radius:12px; line-height:1.45;">
+          🔊 <em>"Sawubona, ucingo oluvela eDududu Clinic. Cindezela u-1 uma usekhaya, noma ukuvula ibhokisi."</em>
+        </p>
+        <button type="button" onclick="playSimVoicePrompt()" style="margin-top:8px; background:#0f766e; border:none; color:#fff; padding:7px 14px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer;">🔊 Play Clinic Voice Prompt</button>
+
+        <div class="keypad-grid">
+          <button type="button" onclick="pressSimDigit('1')" class="key-btn key-btn-one">1</button>
+          <button type="button" onclick="pressSimDigit('2')" class="key-btn">2</button>
+          <button type="button" onclick="pressSimDigit('3')" class="key-btn">3</button>
+          <button type="button" onclick="pressSimDigit('4')" class="key-btn">4</button>
+          <button type="button" onclick="pressSimDigit('5')" class="key-btn">5</button>
+          <button type="button" onclick="pressSimDigit('6')" class="key-btn">6</button>
+          <button type="button" onclick="pressSimDigit('7')" class="key-btn">7</button>
+          <button type="button" onclick="pressSimDigit('8')" class="key-btn">8</button>
+          <button type="button" onclick="pressSimDigit('9')" class="key-btn">9</button>
+          <button type="button" onclick="pressSimDigit('*')" class="key-btn">*</button>
+          <button type="button" onclick="pressSimDigit('0')" class="key-btn">0</button>
+          <button type="button" onclick="pressSimDigit('#')" class="key-btn">#</button>
+        </div>
+        <p id="sim-call-result" style="font-size:13px; font-weight:800; min-height:20px; color:#34d399;"></p>
+      </div>
+
+      <!-- SMS CONVERSATION VIEW -->
+      <div id="sim-view-sms" class="sim-body hidden">
+        <div id="sim-sms-thread" class="sms-thread">
+          <div class="bubble-in">
+            <strong>Dududu Clinic:</strong> Sawubona! Reply <strong>1</strong> when you are at home, OR reply your <strong>4-digit PIN</strong> after the drone lands in your yard.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <input id="sim-sms-input" type="text" placeholder="Type 1 or 4-digit PIN..." onkeydown="if(event.key==='Enter') sendSimSms()" style="background:#020617; border:1px solid #475569; color:#fff; padding:11px; font-size:14px; border-radius:12px;">
+          <button type="button" onclick="sendSimSms()" style="background:#10b981; color:#022c22; border:none; border-radius:12px; padding:0 16px; font-weight:800; font-size:14px; cursor:pointer;">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API = "";
-    const CLINIC_SMS_NUMBER = "+27630572140";
     let currentPatient = null;
     let lastRenderedJson = "";
     let revealedPins = {};
     let pollInterval = null;
     let deferredInstallPrompt = null;
     let lastMissionStatus = {};
+    let autoPopupShownFor = {};
 
     const PATIENT_STEPS = [
       { keys: ["SCHEDULED"], label: "Ready" },
@@ -423,7 +501,7 @@
         }
       } catch {
         setConnectionState(false);
-        errEl.textContent = "No connection to clinic server. Connect to Clinic/Drone Wi-Fi or use SMS/Call.";
+        errEl.textContent = "No connection to clinic server. Use offline cache or try again.";
         errEl.classList.remove("hidden");
       }
     }
@@ -510,6 +588,7 @@
       document.getElementById("portal-view").classList.remove("hidden");
       document.getElementById("pat-greeting").textContent = currentPatient.full_name;
       document.getElementById("pat-subinfo").textContent = `File #${currentPatient.clinic_file_no} • ${currentPatient.phone_number}`;
+      document.getElementById("sim-phone-input").value = currentPatient.phone_number;
       loadPatientDeliveries(true);
       if (pollInterval) clearInterval(pollInterval);
       pollInterval = setInterval(() => {
@@ -518,10 +597,7 @@
     }
 
     function speakText(text) {
-      if (!("speechSynthesis" in window)) {
-        alert(text);
-        return;
-      }
+      if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const msg = new SpeechSynthesisUtterance(text);
       msg.rate = 0.92;
@@ -539,6 +615,93 @@
         display.textContent = "****";
         btn.textContent = "👁️ Show";
       }
+    }
+
+    /* --- SIMULATOR DRAWER CONTROLS --- */
+    function openSimDrawer(mode = "call") {
+      if (currentPatient && !document.getElementById("sim-phone-input").value) {
+        document.getElementById("sim-phone-input").value = currentPatient.phone_number;
+      }
+      document.getElementById("sim-fab-badge").classList.add("hidden");
+      document.getElementById("sim-overlay").classList.remove("hidden");
+      switchSimMode(mode);
+      if (mode === "call") playSimVoicePrompt();
+    }
+
+    function closeSimDrawer() {
+      document.getElementById("sim-overlay").classList.add("hidden");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function switchSimMode(mode) {
+      document.getElementById("sim-view-call").classList.toggle("hidden", mode !== "call");
+      document.getElementById("sim-view-sms").classList.toggle("hidden", mode !== "sms");
+      document.getElementById("smtab-call").classList.toggle("active", mode === "call");
+      document.getElementById("smtab-sms").classList.toggle("active", mode === "sms");
+    }
+
+    function playSimVoicePrompt() {
+      speakText("Sawubona, ucingo oluvela eDududu Clinic. Imithi yakho ilungile. Cindezela u-1 uma usekhaya, noma ukuvula ibhokisi. Press 1 on your phone keypad now.");
+    }
+
+    async function pressSimDigit(digit) {
+      const phone = document.getElementById("sim-phone-input").value.trim();
+      const resEl = document.getElementById("sim-call-result");
+      if (!phone) {
+        resEl.style.color = "#fda4af";
+        resEl.textContent = "Enter the patient's phone number above first.";
+        return;
+      }
+      resEl.style.color = "#38bdf8";
+      resEl.textContent = `Sending keypad '${digit}'...`;
+
+      const res = await fetch(`${API}/voice/dtmf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone_number: phone, digit_pressed: digit })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        resEl.style.color = "#34d399";
+        resEl.textContent = `✅ ${data.message} (${data.status})`;
+        speakText("Siyabonga! Confirmed.");
+        if (currentPatient) loadPatientDeliveries(true);
+      } else {
+        resEl.style.color = "#fda4af";
+        resEl.textContent = `❌ ${data.detail}`;
+      }
+    }
+
+    async function sendSimSms() {
+      const phone = document.getElementById("sim-phone-input").value.trim();
+      const inputEl = document.getElementById("sim-sms-input");
+      const text = inputEl.value.trim();
+      const thread = document.getElementById("sim-sms-thread");
+
+      if (!phone) { alert("Enter the patient's phone number above first."); return; }
+      if (!text) return;
+
+      thread.innerHTML += `<div class="bubble-out">${text}</div>`;
+      inputEl.value = "";
+      thread.scrollTop = thread.scrollHeight;
+
+      const res = await fetch(`${API}/sms/webhook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone_number: phone, message_text: text })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        const replyMsg = data.status === "CONFIRMED_HOME"
+          ? "Siyabonga! Home confirmed via SMS. Drone preparing for launch."
+          : "PIN verified! Cooler box unlocked. Please collect your medication.";
+        thread.innerHTML += `<div class="bubble-in"><strong>Dududu Clinic:</strong> ✅ ${replyMsg}</div>`;
+        if (currentPatient) loadPatientDeliveries(true);
+      } else {
+        thread.innerHTML += `<div class="bubble-in" style="border:1px solid #f43f5e;"><strong>Dududu Clinic:</strong> ❌ ${data.detail}</div>`;
+      }
+      thread.scrollTop = thread.scrollHeight;
     }
 
     async function loadPatientDeliveries(forceRender = false) {
@@ -563,6 +726,19 @@
           playAlertChime();
         }
         lastMissionStatus[d.id] = d.status;
+
+        // Show badge / auto-open incoming call alert when action is needed
+        const actionKey = `${d.id}_${d.status}`;
+        if ((d.status === "SCHEDULED" || d.status === "LANDED_AT_YARD") && !autoPopupShownFor[actionKey]) {
+          autoPopupShownFor[actionKey] = true;
+          document.getElementById("sim-fab-badge").classList.remove("hidden");
+          const thread = document.getElementById("sim-sms-thread");
+          if (d.status === "SCHEDULED") {
+            thread.innerHTML += `<div class="bubble-in"><strong>Dududu Clinic:</strong> Sawubona ${currentPatient.full_name}, your medication is ready! Reply <strong>1</strong> when you are home.</div>`;
+          } else if (d.status === "LANDED_AT_YARD") {
+            thread.innerHTML += `<div class="bubble-in"><strong>Dududu Clinic:</strong> Drone LANDED in your yard! Reply your 4-digit PIN (<strong>${d.otp_pin}</strong>) to unlock the cooler box.</div>`;
+          }
+        }
       });
 
       const currentJson = JSON.stringify(deliveries);
@@ -613,7 +789,7 @@
             <div class="box-amber">
               <p style="font-weight:700;">Imithi yakho ilungile. / Your medication is ready at Dududu Clinic. Confirm you are home to launch the drone:</p>
               <button onclick="confirmHome(${d.id})" class="btn btn-teal">✅ NGISEKHAYA / I AM HOME</button>
-              <a href="sms:${CLINIC_SMS_NUMBER}?body=1" class="sms-link-btn">📩 No Data? Send Standard SMS "1"</a>
+              <button type="button" onclick="openSimDrawer('call')" class="sms-link-btn">📞 Answer Simulated Call / Reply SMS "1"</button>
             </div>
           `;
         } else if (d.status === "CONFIRMED_HOME") {
@@ -650,7 +826,7 @@
               <input id="pin-${d.id}" type="password" inputmode="numeric" maxlength="4" placeholder="****"
                      oninput="handlePinTyping(${d.id}, this.value)" class="pin-input">
               <div id="pin-status-${d.id}" class="feedback-msg"></div>
-              <a href="sms:${CLINIC_SMS_NUMBER}?body=${d.otp_pin}" class="sms-link-btn">📩 No Data? Unlock via Standard SMS</a>
+              <button type="button" onclick="openSimDrawer('sms')" class="sms-link-btn">💬 Unlock via Simulated SMS / Call</button>
             </div>
           `;
         } else {
@@ -735,21 +911,9 @@
       } catch {
         queueOfflineAction({ url, body: payload });
         setConnectionState(false);
-        statusEl.textContent = "📡 Offline: PIN queued to unlock when signal connects, or tap 'Unlock via Standard SMS' below.";
+        statusEl.textContent = "📡 Offline: PIN queued to unlock when signal connects.";
         statusEl.style.color = "#92400e";
       }
-    }
-
-    async function simulateVoicePress() {
-      const phone = document.getElementById("sms-sim-phone").value.trim();
-      if (!phone) { alert("Enter the patient's phone number first."); return; }
-      const res = await fetch(`${API}/voice/dtmf`, {
-        method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ phone_number: phone, digit_pressed: "1" })
-      });
-      const data = await res.json();
-      if (res.ok) alert(`✅ Voice Call Keypress '1' Received! Status: ${data.status}`);
-      else alert(`❌ ${data.detail}`);
     }
 
     init();
